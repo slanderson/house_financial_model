@@ -21,9 +21,16 @@
       --text-muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
-      --interest: #f87171;
       --principal: #34d399;
+      --extra-principal: #10b981;
+      --interest: #f87171;
+      --pmi: #fbbf24;
+      --tax: #fb923c;
+      --insurance: #c084fc;
+      --hoa: #60a5fa;
+      --maintenance: #2dd4bf;
       --balance: #818cf8;
+      --equity: #38bdf8;
       --input-bg: #0b1120;
     }
 
@@ -42,7 +49,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1360px;
       margin: 0 auto;
     }
 
@@ -106,14 +113,14 @@
       display: block;
     }
 
-    /* Layout for Model Tab */
+    /* Model Grid Layout */
     .grid-layout {
       display: grid;
-      grid-template-columns: 400px 1fr;
+      grid-template-columns: 430px 1fr;
       gap: 24px;
     }
 
-    @media (max-width: 980px) {
+    @media (max-width: 1040px) {
       .grid-layout {
         grid-template-columns: 1fr;
       }
@@ -128,27 +135,41 @@
     }
 
     .card h2 {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       margin-bottom: 16px;
       color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
-    /* Input Controls with Slider + Number Box */
+    .section-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    /* Input Controls */
     .input-group {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .input-label-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .label-title {
       color: var(--text-muted);
       font-weight: 500;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
     }
 
     .num-input-wrapper {
@@ -160,7 +181,7 @@
     .num-input-prefix, .num-input-suffix {
       position: absolute;
       color: var(--text-muted);
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       pointer-events: none;
     }
 
@@ -173,17 +194,17 @@
       border-radius: 6px;
       color: var(--accent);
       font-weight: 600;
-      font-size: 0.92rem;
-      padding: 5px 8px;
+      font-size: 0.88rem;
+      padding: 4px 8px;
       text-align: right;
       font-variant-numeric: tabular-nums;
-      width: 140px;
+      width: 130px;
       outline: none;
       transition: border-color 0.15s ease;
     }
 
     input.num-input.has-prefix { padding-left: 20px; }
-    input.num-input.has-suffix { padding-right: 22px; }
+    input.num-input.has-suffix { padding-right: 20px; }
 
     input.num-input:focus {
       border-color: var(--accent);
@@ -206,7 +227,13 @@
       outline: none;
       accent-color: var(--accent);
       cursor: pointer;
-      margin-top: 4px;
+      margin-top: 3px;
+    }
+
+    .two-col-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
 
     .term-toggle {
@@ -221,12 +248,12 @@
 
     .term-btn {
       flex: 1;
-      padding: 6px 10px;
+      padding: 5px 8px;
       background: transparent;
       border: none;
       color: var(--text-muted);
       font-weight: 600;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       border-radius: 4px;
       cursor: pointer;
     }
@@ -236,10 +263,33 @@
       color: var(--text-main);
     }
 
+    /* Formula Explanation Callouts right near inputs */
+    .formula-callout {
+      background: var(--input-bg);
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .formula-callout code {
+      color: var(--accent);
+      font-size: 0.82rem;
+    }
+
+    .math-nowrap {
+      overflow-x: auto;
+      white-space: nowrap;
+      padding: 2px 0;
+    }
+
     /* KPI Cards */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -252,7 +302,7 @@
     }
 
     .kpi-label {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -260,7 +310,7 @@
     }
 
     .kpi-value {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 700;
       color: var(--text-main);
       font-variant-numeric: tabular-nums;
@@ -274,114 +324,56 @@
 
     .chart-container {
       position: relative;
-      height: 320px;
+      height: 330px;
       width: 100%;
       margin-bottom: 12px;
     }
 
-    /* Formula Blocks (Ensuring formulas NEVER wrap mid-line) */
-    .formula-section {
-      background-color: var(--input-bg);
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 14px;
-      margin-top: 14px;
-      font-size: 0.88rem;
-    }
-
-    .formula-row {
-      margin-bottom: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #1e293b;
-    }
-
-    .formula-row:last-child {
-      margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-
-    .formula-title {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .math-display-container {
-      overflow-x: auto;
-      white-space: nowrap;
-      padding: 4px 0;
-    }
-
-    .var-legend {
+    /* Overpayment Year Grid */
+    .overpayment-grid {
       display: grid;
-      grid-template-columns: auto 1fr;
-      column-gap: 10px;
-      row-gap: 4px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 8px;
-    }
-
-    .var-name {
-      color: var(--accent);
-      font-family: monospace;
-      font-weight: 600;
-    }
-
-    /* Collapsible Model Reference Details */
-    details.model-details {
+      grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 4px;
       background: var(--input-bg);
       border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-top: 14px;
+      border-radius: 6px;
     }
 
-    summary.model-summary {
-      cursor: pointer;
+    .year-overpay-item {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.75rem;
+    }
+
+    .year-overpay-item span {
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .year-overpay-input {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      border-radius: 4px;
+      color: var(--extra-principal);
       font-weight: 600;
-      color: var(--accent);
-      font-size: 0.88rem;
-      user-select: none;
-      outline: none;
-    }
-
-    summary.model-summary:hover {
-      color: var(--accent-hover);
-    }
-
-    details[open] summary.model-summary {
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #1e293b;
-    }
-
-    .derivation-step {
-      margin-bottom: 14px;
-    }
-
-    .derivation-step:last-child {
-      margin-bottom: 0;
-    }
-
-    .derivation-step-title {
       font-size: 0.8rem;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin-bottom: 4px;
+      padding: 3px 6px;
+      text-align: right;
+      outline: none;
+      font-variant-numeric: tabular-nums;
     }
 
-    .derivation-step-math {
-      overflow-x: auto;
-      white-space: nowrap;
-      padding: 4px 0;
+    .year-overpay-input:focus {
+      border-color: var(--extra-principal);
     }
 
+    /* Table styling */
     .table-container {
-      max-height: 280px;
+      max-height: 320px;
       overflow-y: auto;
       border: 1px solid var(--card-border);
       border-radius: 8px;
@@ -390,7 +382,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       text-align: right;
     }
 
@@ -400,14 +392,16 @@
       background: #111827;
       color: var(--text-muted);
       font-weight: 600;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
     }
 
     td {
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-bottom: 1px solid #1e293b;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     tr:hover {
@@ -418,7 +412,7 @@
       background: none;
       border: none;
       color: var(--accent);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       padding: 0;
@@ -432,7 +426,7 @@
     /* Documentation Tab Layout */
     .docs-layout {
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 300px 1fr;
       gap: 24px;
       align-items: start;
     }
@@ -452,7 +446,7 @@
       border-radius: 8px;
       margin-bottom: 6px;
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--text-muted);
       transition: all 0.15s ease;
       border: 1px solid transparent;
@@ -489,7 +483,6 @@
       font-size: 0.82rem;
     }
 
-    /* Markdown Document Rendering Typography */
     .markdown-body {
       color: #e2e8f0;
       line-height: 1.7;
@@ -497,7 +490,7 @@
     }
 
     .markdown-body h1 {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
       margin-bottom: 16px;
       color: var(--text-main);
       border-bottom: 1px solid var(--card-border);
@@ -575,22 +568,68 @@
       <div class="grid-layout">
         <!-- Input Sidebar -->
         <div>
+          <!-- Card 1: Acquisition & Financing -->
           <div class="card">
-            <h2>Loan Parameters</h2>
-            
-            <!-- Principal Input -->
+            <h2>
+              <span>Acquisition &amp; Loan</span>
+              <span class="section-tag">Day 0 &amp; Debt</span>
+            </h2>
+
+            <!-- Purchase Price -->
             <div class="input-group">
               <div class="input-label-row">
-                <span class="label-title">Loan Principal (P)</span>
+                <span class="label-title">Home Purchase Price (V₀)</span>
                 <div class="num-input-wrapper">
                   <span class="num-input-prefix">$</span>
-                  <input type="text" id="principalNum" class="num-input has-prefix" value="1,500,000">
+                  <input type="text" id="priceNum" class="num-input has-prefix" value="1,500,000">
                 </div>
               </div>
-              <input type="range" id="principalSlider" min="200000" max="4000000" step="25000" value="1500000">
+              <input type="range" id="priceSlider" min="300000" max="4000000" step="25000" value="1500000">
             </div>
 
-            <!-- Rate Input -->
+            <!-- Down Payment Synced $ and % -->
+            <div class="input-group">
+              <div class="input-label-row">
+                <span class="label-title">Down Payment (D, d%)</span>
+                <div style="display: flex; gap: 8px;">
+                  <div class="num-input-wrapper">
+                    <input type="number" id="downPctNum" class="num-input has-suffix" style="width: 75px;" step="1" min="0" max="100" value="20">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                  <div class="num-input-wrapper">
+                    <span class="num-input-prefix">$</span>
+                    <input type="text" id="downDollarNum" class="num-input has-prefix" style="width: 120px;" value="300,000">
+                  </div>
+                </div>
+              </div>
+              <input type="range" id="downPctSlider" min="0" max="60" step="1" value="20">
+            </div>
+
+            <!-- Closing Costs & Principal Summary -->
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Closing Costs</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="closingPctNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="6" value="2.0">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-align: right;" id="closingDollarText">$30,000</div>
+              </div>
+
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Loan Principal (P)</span>
+                </div>
+                <div style="font-size: 0.92rem; font-weight: 700; color: var(--accent); text-align: right; margin-top: 4px;" id="principalDisplayText">
+                  $1,200,000
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-align: right;" id="ltvDisplayText">LTV: 80.0%</div>
+              </div>
+            </div>
+
+            <!-- Annual Rate -->
             <div class="input-group">
               <div class="input-label-row">
                 <span class="label-title">Annual Note Rate (rₐ)</span>
@@ -602,12 +641,12 @@
               <input type="range" id="rateSlider" min="2.0" max="11.0" step="0.05" value="6.75">
             </div>
 
-            <!-- Term Input -->
+            <!-- Term -->
             <div class="input-group">
               <div class="input-label-row">
                 <span class="label-title">Loan Term (n)</span>
                 <div class="num-input-wrapper">
-                  <input type="number" id="termYearsNum" class="num-input has-suffix" style="width: 80px;" min="5" max="40" step="1" value="30">
+                  <input type="number" id="termYearsNum" class="num-input has-suffix" style="width: 75px;" min="5" max="40" step="1" value="30">
                   <span class="num-input-suffix">yr</span>
                 </div>
               </div>
@@ -617,65 +656,172 @@
               </div>
             </div>
 
-            <!-- Live Formulas Block -->
-            <div class="formula-section">
-              <div class="formula-row">
-                <div class="formula-title">Monthly Interest Rate</div>
-                <div class="math-display-container" id="mathMonthlyRate"></div>
+            <!-- Formula Callout: Financing -->
+            <div class="formula-callout">
+              <div class="math-nowrap" id="mathFinancingFormula"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: Mortgage Overpayments (Prepayments) -->
+          <div class="card">
+            <h2>
+              <span>Mortgage Overpayment</span>
+              <span class="section-tag" style="color: var(--extra-principal); border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.1);">
+                Accelerated Equity
+              </span>
+            </h2>
+
+            <div class="input-group">
+              <div class="input-label-row">
+                <span class="label-title">Default Extra Annual Prepayment (X)</span>
+                <div class="num-input-wrapper">
+                  <span class="num-input-prefix">$</span>
+                  <input type="text" id="defaultOverpayNum" class="num-input has-prefix" value="0">
+                </div>
+              </div>
+              <input type="range" id="defaultOverpaySlider" min="0" max="100000" step="2500" value="0">
+            </div>
+
+            <!-- Expandable Custom Overpayment Schedule by Year -->
+            <details style="margin-top: 8px;">
+              <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--extra-principal);">
+                Customize Extra Payment by Specific Year (Years 1–10)
+              </summary>
+              <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
+                Specify different lump-sum overpayments for each year to test the impact of early debt reduction:
+              </p>
+              <div class="overpayment-grid" id="overpayGrid">
+                <!-- Dynamically generated inputs for Year 1 to 10 -->
+              </div>
+            </details>
+
+            <div class="formula-callout">
+              <div class="math-nowrap" id="mathOverpayFormula"></div>
+            </div>
+          </div>
+
+          <!-- Card 3: California Taxes & Appreciation -->
+          <div class="card">
+            <h2>
+              <span>Appreciation &amp; Prop 13</span>
+              <span class="section-tag" style="color: var(--tax); border-color: rgba(251, 146, 60, 0.3); background: rgba(251, 146, 60, 0.1);">
+                California Tax
+              </span>
+            </h2>
+
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Home Appreciation (gᵥ)</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="appreciationNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="15" value="4.5">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <input type="range" id="appreciationSlider" min="0.0" max="10.0" step="0.25" value="4.5">
               </div>
 
-              <div class="formula-row">
-                <div class="formula-title">Monthly Payment (Principal + Interest)</div>
-                <div class="math-display-container" id="mathPaymentFormula"></div>
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">CA Property Tax (τ)</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="propTaxRateNum" class="num-input has-suffix" style="width: 75px;" step="0.05" min="0.5" max="3.0" value="1.20">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <input type="range" id="propTaxSlider" min="0.8" max="2.0" step="0.05" value="1.20">
               </div>
+            </div>
 
-              <div class="var-legend">
-                <span class="var-name">P</span><span>Initial loan principal</span>
-                <span class="var-name">rₐ</span><span>Annual note rate</span>
-                <span class="var-name">r</span><span>Monthly interest rate (rₐ / 12)</span>
-                <span class="var-name">n</span><span>Total payments (months)</span>
-                <span class="var-name">M</span><span>Constant monthly payment</span>
+            <div class="formula-callout">
+              <div class="math-nowrap" id="mathProp13Formula"></div>
+              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                Prop 13 limits assessed value increases to <strong>2%/yr</strong>, decoupling tax from market growth.
               </div>
             </div>
           </div>
 
-          <!-- Documentation & Complete Model Reference Card -->
+          <!-- Card 4: Operational Friction (HOA, Insurance, Maintenance, PMI) -->
           <div class="card">
-            <h2>Model Reference</h2>
-            
-            <details class="model-details">
-              <summary class="model-summary">Mathematical Framework Summary</summary>
-              
-              <div class="derivation-step">
-                <div class="derivation-step-title">1. Discrete Recurrence Relation:</div>
-                <div class="derivation-step-math" id="mathRefRecurrence"></div>
+            <h2>
+              <span>Operational Friction</span>
+              <span class="section-tag">HOA, Ops &amp; PMI</span>
+            </h2>
+
+            <!-- HOA Dues & Inflation -->
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Monthly HOA Dues</span>
+                  <div class="num-input-wrapper">
+                    <span class="num-input-prefix">$</span>
+                    <input type="number" id="hoaNum" class="num-input has-prefix" style="width: 80px;" min="0" max="2500" step="25" value="450">
+                  </div>
+                </div>
+              </div>
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">HOA Escalation</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="hoaEscalationNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="10" value="3.5">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Homeowners Insurance -->
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Annual Insurance</span>
+                  <div class="num-input-wrapper">
+                    <span class="num-input-prefix">$</span>
+                    <input type="number" id="insNum" class="num-input has-prefix" style="width: 85px;" min="0" max="15000" step="100" value="1800">
+                  </div>
+                </div>
+              </div>
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Ins. Inflation</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="insInflationNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="10" value="3.0">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Maintenance Reserve % and PMI Rate -->
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Maintenance &amp; CapEx</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="maintPctNum" class="num-input has-suffix" style="width: 75px;" step="0.05" min="0.1" max="3.0" value="0.75">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">% of home value/yr (townhome ~0.75%)</div>
               </div>
 
-              <div class="derivation-step">
-                <div class="derivation-step-title">2. Retrospective Balance (k months):</div>
-                <div class="derivation-step-math" id="mathRefRetrospective"></div>
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">PMI Rate (if &lt;20% down)</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="pmiRateNum" class="num-input has-suffix" style="width: 75px;" step="0.05" min="0.1" max="2.0" value="0.55">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--pmi);" id="pmiStatusText">PMI Inactive (Down &ge; 20%)</div>
               </div>
+            </div>
 
-              <div class="derivation-step">
-                <div class="derivation-step-title">3. Boundary Condition &amp; Payment (M):</div>
-                <div class="derivation-step-math" id="mathRefPaymentDerivation"></div>
+            <div class="formula-callout">
+              <div class="math-nowrap" id="mathPmiFormula"></div>
+              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                PMI automatically terminates when balance reaches <strong>80% of original price</strong>.
               </div>
-
-              <div class="derivation-step">
-                <div class="derivation-step-title">4. Geometric Principal Progression:</div>
-                <div class="derivation-step-math" id="mathRefPrincipalProgression"></div>
-              </div>
-
-              <div class="derivation-step">
-                <div class="derivation-step-title">5. Prospective Balance Formulation:</div>
-                <div class="derivation-step-math" id="mathRefProspective"></div>
-              </div>
-            </details>
-
-            <div style="margin-top: 14px;">
-              <button type="button" class="btn-link" id="viewDerivationBtn">
-                Read Full Textbook Exposition &amp; Proofs →
-              </button>
             </div>
           </div>
         </div>
@@ -685,58 +831,66 @@
           <!-- KPI Cards -->
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">Monthly Payment (M)</div>
-              <div class="kpi-value" id="kpiMonthlyPayment">$9,729.07</div>
-              <div class="kpi-sub" id="kpiFirstMonthSplit">Month 1: $8,438 int / $1,292 prin</div>
+              <div class="kpi-label">Initial Cash at Close</div>
+              <div class="kpi-value" id="kpiInitialCash" style="color: var(--accent);">$330,000</div>
+              <div class="kpi-sub" id="kpiInitialCashSub">Down Payment + Closing Costs</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Total Interest Paid</div>
-              <div class="kpi-value" id="kpiTotalInterest" style="color: var(--interest);">$2,002,464</div>
-              <div class="kpi-sub" id="kpiInterestRatio">133.5% of original loan</div>
+              <div class="kpi-label">Month 1 Cash Outlay</div>
+              <div class="kpi-value" id="kpiMonth1Outlay">$10,824</div>
+              <div class="kpi-sub" id="kpiMonth1Split">Equity: $1,033 / Friction: $9,791</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Total Cash Outlay</div>
-              <div class="kpi-value" id="kpiTotalCost">$3,502,464</div>
-              <div class="kpi-sub">Principal + Cumulative Interest</div>
+              <div class="kpi-label">Payoff Horizon</div>
+              <div class="kpi-value" id="kpiPayoffHorizon" style="color: var(--principal);">Year 30.0</div>
+              <div class="kpi-sub" id="kpiPayoffSub">360 monthly payments</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Principal > Interest</div>
-              <div class="kpi-value" id="kpiCrossover" style="color: var(--principal);">Year 17.3</div>
-              <div class="kpi-sub" id="kpiCrossoverMonth">Month 208 of 360</div>
+              <div class="kpi-label">Final Gross Equity</div>
+              <div class="kpi-value" id="kpiFinalEquity" style="color: var(--equity);">$5.62M</div>
+              <div class="kpi-sub" id="kpiFinalEquitySub">Home Value: $5.62M at Yr 30</div>
             </div>
           </div>
 
-          <!-- Annual Stacked Payment Breakdown Chart -->
+          <!-- Chart 1: Monthly Cash Outlay Stack Breakdown -->
           <div class="card">
-            <h2>Annual Payment Composition (Interest vs. Principal)</h2>
+            <h2>Annual Cash Outlay Stack (Equity vs. Unrecoverable Operating Costs)</h2>
             <div class="chart-container">
-              <canvas id="paymentCompositionChart"></canvas>
+              <canvas id="outlayChart"></canvas>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
+              Green/Emerald = Equity-building debt paydown. Red/Orange/Yellow/Purple/Blue = Unrecoverable costs (Interest, PMI, Taxes, HOA, Ops).
             </div>
           </div>
 
-          <!-- Loan Balance Decline Chart -->
+          <!-- Chart 2: Asset Growth vs. Debt Balance vs. Net Equity -->
           <div class="card">
-            <h2>Outstanding Loan Balance (Bₖ) Over Time</h2>
+            <h2>Balance Sheet Evolution (Home Value vs. Debt vs. Net Equity)</h2>
             <div class="chart-container">
-              <canvas id="balanceChart"></canvas>
+              <canvas id="equityChart"></canvas>
             </div>
           </div>
 
           <!-- Annual Schedule Table -->
           <div class="card">
-            <h2>Annual Amortization Schedule</h2>
+            <h2>Annual Financial Trajectory Schedule</h2>
             <div class="table-container">
               <table>
                 <thead>
                   <tr>
                     <th style="text-align: left;">Year</th>
-                    <th>Interest Paid</th>
+                    <th>Annual Outlay</th>
                     <th>Principal Paid</th>
-                    <th>Total Paid</th>
-                    <th>Ending Balance</th>
+                    <th>Interest Paid</th>
+                    <th>Extra Prepay</th>
+                    <th>Prop Tax</th>
+                    <th>HOA + Ins + Maint</th>
+                    <th>Ending Debt</th>
+                    <th>Market Value</th>
+                    <th>Net Equity</th>
                   </tr>
                 </thead>
                 <tbody id="scheduleTableBody">
@@ -754,11 +908,11 @@
       <div class="docs-layout">
         <!-- Sidebar Document List -->
         <div class="card" style="padding: 16px;">
-          <h2 style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 12px;">
+          <h2 style="font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 12px;">
             Explanations &amp; Proofs
           </h2>
           <ul class="doc-nav-list" id="docNavList">
-            <!-- Dynamically populated from docs bundle -->
+            <!-- Populated dynamically from embedded docs -->
           </ul>
         </div>
 
@@ -776,9 +930,15 @@
     </main>
   </div>
 
-  <!-- Embedded Documentation Catalog (100% self-contained, no external JS file needed) -->
+  <!-- Embedded Documentation Catalog -->
   <script id="docs-data" type="application/json">
 {
+  "homeownership_cashflow.md": {
+    "title": "Expanded Homeownership Financial Model: Cash Flows, Friction & Equity",
+    "filename": "homeownership_cashflow.md",
+    "path": "docs/explanations/homeownership_cashflow.md",
+    "content": "# Expanded Homeownership Financial Model: Cash Flows, Friction & Equity\n\nThis document extends the discrete-time mortgage model to a complete homeownership cash-flow and balance-sheet framework. It details initial acquisition capital, discrete recurrence relations under arbitrary annual overpayments, California Proposition 13 property tax dynamics, Private Mortgage Insurance (PMI) termination, and home equity trajectories.\n\n---\n\n## 1. Acquisition Capital & Initial State\n\nLet the primary anchor of the transaction be the **Home Purchase Price** $V_0 \\in \\mathbb{R}^+$.\n\n### 1.1 Down Payment and Loan Principal\nThe buyer commits down payment capital $D \\in \\mathbb{R}^+$ defined either as a nominal dollar amount or as a fraction $d \\in (0, 1)$ of purchase price:\n\n$$D = d \\cdot V_0$$\n\nThe loan principal $P$ borrowed at period $k = 0$ is:\n\n$$P = V_0 - D = V_0 (1 - d)$$\n\nThe initial Loan-to-Value (LTV) ratio is:\n\n$$\\text{LTV}_0 = \\frac{P}{V_0} = 1 - d$$\n\n### 1.2 Upfront Purchase Closing Costs ($C_{\\text{close}}$)\nClosing costs (lender underwriting, title insurance, escrow fees, appraisal, recording fees, transfer taxes) are modeled as a percentage $c_{\\text{close}}$ of purchase price:\n\n$$C_{\\text{close}} = c_{\\text{close}} \\cdot V_0$$\n\nThe total liquid capital required to close the transaction on Day 0 is:\n\n$$\\text{Initial Cash Outlay} = D + C_{\\text{close}} = V_0 (d + c_{\\text{close}})$$\n\n---\n\n## 2. Dynamic Mortgage Recurrence with Overpayment\n\nLet $r_a$ be the annual note rate, $r = \\frac{r_a}{12}$ be the monthly interest rate, and $n$ be the contractual term in months (e.g., $n = 360$).\n\n### 2.1 Contractual Baseline Payment ($M$)\nThe required contractual monthly payment (Principal + Interest) is determined at origination and remains invariant to overpayments:\n\n$$M = P \\cdot \\frac{r (1 + r)^n}{(1 + r)^n - 1}$$\n\n### 2.2 Annual Overpayments Split Uniformly\nLet $X_y \\ge 0$ denote the total additional principal prepayment budgeted for year $y \\in \\mathbb{N}^+$. The monthly overpayment in month $k \\in \\{1, \\dots, n\\}$, where $y = \\lfloor (k - 1) / 12 \\rfloor + 1$, is:\n\n$$x_k = \\frac{X_y}{12}$$\n\n### 2.3 Governing Balance Recurrence\nBetween months $k - 1$ and $k$, interest is computed strictly on prior unpaid principal $B_{k-1}$. The total payment received is $M + x_k$, where $100\\%$ of $x_k$ accelerates debt amortization:\n\n$$\\begin{aligned}\nI_k &= r \\cdot B_{k-1} \\\\\np_k &= (M - I_k) + x_k \\\\\nB_k &= B_{k-1} - p_k = (1 + r) B_{k-1} - (M + x_k)\n\\end{aligned}$$\n\nwith initial condition $B_0 = P$.\n\n### 2.4 Terminal Boundary Condition & Early Payoff ($N_{\\text{payoff}}$)\nIf $x_k > 0$, the loan balance reaches zero prior to contractual month $n$. The effective loan termination month is:\n\n$$N_{\\text{payoff}} = \\min \\{ k \\in \\mathbb{N} \\mid B_k \\le 0 \\}$$\n\nFor all subsequent periods $k > N_{\\text{payoff}}$, debt service terminates:\n\n$$M_k = 0, \\quad x_k = 0, \\quad I_k = 0, \\quad p_k = 0, \\quad B_k = 0$$\n\nIn the boundary payoff month $k = N_{\\text{payoff}}$, the final payment is clamped to exact principal remaining plus accrued interest: $p_k = B_{k-1}$ and $I_k = r B_{k-1}$.\n\n---\n\n## 3. Private Mortgage Insurance (PMI)\n\nUnder the federal Homeowners Protection Act of 1998 (HPA), conventional mortgages with initial down payment $d < 0.20$ ($\\text{LTV}_0 > 0.80$) incur monthly PMI.\n\nLet $r_{\\text{pmi}}$ be the annual PMI premium rate (typically $0.3\\% \\le r_{\\text{pmi}} \\le 1.0\\%$). Monthly PMI is:\n\n$$\\text{PMI}_k = \\begin{cases}\n\\dfrac{r_{\\text{pmi}} \\cdot P}{12} & \\text{if } B_{k-1} > 0.80 \\cdot V_0 \\\\\n0 & \\text{if } B_{k-1} \\le 0.80 \\cdot V_0\n\\end{cases}$$\n\nPMI is a purely unrecoverable friction; it provides no equity or credit toward loan payoff.\n\n---\n\n## 4. Property Appreciation & California Proposition 13\n\n### 4.1 Market Value Trajectory ($V_k$)\nAssuming a continuous compound annual home price appreciation rate $g_v$:\n\n$$V_k = V_0 (1 + g_v)^{k / 12}$$\n\nAt annual discrete milestones $y \\in \\mathbb{N}$:\n\n$$V_y = V_0 (1 + g_v)^y$$\n\n### 4.2 California Proposition 13 Assessed Value ($A_y$)\nUnder Article XIII A of the California Constitution (Proposition 13):\n1. Assessed value at acquisition is set to purchase price: $A_0 = V_0$.\n2. Annual reassessments are legally capped at the California CPI or $2.0\\%$, whichever is lower:\n\n$$A_y = V_0 (1 + \\min(g_v, 0.02))^y \\approx V_0 (1 + 0.02)^y$$\n\n### 4.3 Property Tax Bill ($T_y$) & Decaying Effective Tax Rate\nWith effective ad valorem tax rate $\\tau$ (county $1.0\\%$ plus local bond assessments, typically $\\tau \\approx 1.15\\% - 1.25\\%$):\n\n$$T_y = \\tau \\cdot A_y = \\tau \\cdot V_0 (1 + 0.02)^y$$\n\nThe monthly property tax cash flow in month $k$ is $\\text{Tax}_k = \\frac{T_y}{12}$.\n\n#### Theorem: Effective Tax Rate Decay\nBecause market value $V_y$ typically compounds at $g_v > 2\\%$, the effective tax rate as a proportion of current fair market value strictly decays over time:\n\n$$\\tau_{\\text{effective}}(y) = \\frac{T_y}{V_y} = \\tau \\cdot \\left( \\frac{1.02}{1 + g_v} \\right)^y$$\n\n$$\\lim_{y \\to \\infty} \\tau_{\\text{effective}}(y) = 0 \\quad (\\text{for } g_v > 0.02)$$\n\n---\n\n## 5. Ongoing Operational Ownership Friction\n\nIn addition to debt service and property tax, ownership incurs recurring operational cash outflows:\n\n### 5.1 Homeowners Insurance ($\\text{Ins}_k$)\nStarting from base annual premium $\\text{Ins}_0$ inflating at annual rate $g_{\\text{ins}}$:\n\n$$\\text{Ins}_y = \\text{Ins}_0 (1 + g_{\\text{ins}})^y, \\quad \\text{Ins}_k = \\frac{\\text{Ins}_y}{12}$$\n\n### 5.2 HOA Dues ($\\text{HOA}_k$)\nFor townhome/condo communities, base monthly dues $\\text{HOA}_0$ escalate at annual rate $g_{\\text{hoa}}$:\n\n$$\\text{HOA}_y = \\text{HOA}_0 (1 + g_{\\text{hoa}})^y$$\n\n### 5.3 Maintenance & CapEx Reserve ($\\text{Maint}_k$)\nCapital expenditure and maintenance requirements are modeled as a percentage $m$ of current home market value per year:\n\n$$\\text{Maint}_y = m \\cdot V_y, \\quad \\text{Maint}_k = \\frac{m \\cdot V_y}{12}$$\n\n*(Note: For townhomes where the HOA covers exterior envelope, roof, and grounds, $m \\approx 0.5\\% - 0.75\\%$; for standalone single-family homes, $m \\approx 1.0\\% - 1.5\\%$.)*\n\n---\n\n## 6. Synthesis: Monthly Cash Flow & Equity Trajectories\n\n### 6.1 Total Monthly Cash Outlay\nThe total liquid cash required in month $k$ is:\n\n$$\\text{Outlay}_k = M_k + x_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.2 Cash Outlay Decomposition: Equity vs. Unrecoverable Friction\nEvery dollar spent in month $k$ partitions into two distinct categories:\n\n$$\\text{Outlay}_k = p_k + \\text{Friction}_k$$\n\n* **Wealth Accumulation (Debt Reduction):**\n  $$p_k = (M_k - I_k) + x_k$$\n\n* **Unrecoverable Ownership Friction:**\n  $$\\text{Friction}_k = I_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.3 Gross Home Equity Trajectory ($\\text{Equity}_k$)\nAt any discrete period $k$, the owner's net equity in the property is the spread between market value and outstanding debt:\n\n$$\\text{Equity}_k = V_k - B_k$$\n\nExpanding this reveals the dual compounding engine of leveraged real estate:\n\n$$\\text{Equity}_k = \\underbrace{V_0 (1 + g_v)^{k / 12}}_{\\text{Asset Appreciation}} - \\underbrace{B_k}_{\\text{Amortizing Debt}}$$\n"
+  },
   "mortgage_amortization.md": {
     "title": "Fixed-Rate Mortgage Amortization: Mathematical Derivation",
     "filename": "mortgage_amortization.md",
@@ -789,51 +949,91 @@
 </script>
 
   <script>
-    // State
-    let principal = 1500000;
+    // --- State Variables ---
+    let purchasePrice = 1500000;
+    let downPct = 0.20;
+    let closingPct = 0.02;
     let annualRate = 0.0675;
     let loanYears = 30;
 
-    let paymentChartInstance = null;
-    let balanceChartInstance = null;
-    let currentDocId = "mortgage_amortization.md";
+    let defaultAnnualOverpay = 0;
+    let customOverpayments = {}; // { year: extraAmount }
 
-    // DOM Elements - Tab Switching
+    let appreciationRate = 0.045;
+    let propTaxRate = 0.012;
+
+    let monthlyHoa = 450;
+    let hoaInflation = 0.035;
+
+    let annualInsurance = 1800;
+    let insInflation = 0.03;
+
+    let maintenancePct = 0.0075;
+    let pmiRate = 0.0055;
+
+    let outlayChartInstance = null;
+    let equityChartInstance = null;
+    let currentDocId = "homeownership_cashflow.md";
+
+    // --- DOM Elements ---
     const tabBtns = document.querySelectorAll('.tab-btn');
     const modelTab = document.getElementById('modelTab');
     const docsTab = document.getElementById('docsTab');
-    const viewDerivationBtn = document.getElementById('viewDerivationBtn');
     const returnToModelBtn = document.getElementById('returnToModelBtn');
 
-    // DOM Elements - Inputs
-    const principalSlider = document.getElementById('principalSlider');
-    const principalNum = document.getElementById('principalNum');
+    // Inputs: Acquisition
+    const priceSlider = document.getElementById('priceSlider');
+    const priceNum = document.getElementById('priceNum');
+    const downPctSlider = document.getElementById('downPctSlider');
+    const downPctNum = document.getElementById('downPctNum');
+    const downDollarNum = document.getElementById('downDollarNum');
+    const closingPctNum = document.getElementById('closingPctNum');
+    const closingDollarText = document.getElementById('closingDollarText');
+    const principalDisplayText = document.getElementById('principalDisplayText');
+    const ltvDisplayText = document.getElementById('ltvDisplayText');
     const rateSlider = document.getElementById('rateSlider');
     const rateNum = document.getElementById('rateNum');
     const termYearsNum = document.getElementById('termYearsNum');
     const termBtns = document.querySelectorAll('.term-btn');
 
-    // DOM Elements - KPI & Math
-    const kpiMonthlyPayment = document.getElementById('kpiMonthlyPayment');
-    const kpiFirstMonthSplit = document.getElementById('kpiFirstMonthSplit');
-    const kpiTotalInterest = document.getElementById('kpiTotalInterest');
-    const kpiInterestRatio = document.getElementById('kpiInterestRatio');
-    const kpiTotalCost = document.getElementById('kpiTotalCost');
-    const kpiCrossover = document.getElementById('kpiCrossover');
-    const kpiCrossoverMonth = document.getElementById('kpiCrossoverMonth');
+    // Inputs: Overpayment
+    const defaultOverpaySlider = document.getElementById('defaultOverpaySlider');
+    const defaultOverpayNum = document.getElementById('defaultOverpayNum');
+    const overpayGrid = document.getElementById('overpayGrid');
+
+    // Inputs: Appreciation & Taxes
+    const appreciationSlider = document.getElementById('appreciationSlider');
+    const appreciationNum = document.getElementById('appreciationNum');
+    const propTaxSlider = document.getElementById('propTaxSlider');
+    const propTaxRateNum = document.getElementById('propTaxRateNum');
+
+    // Inputs: Friction
+    const hoaNum = document.getElementById('hoaNum');
+    const hoaEscalationNum = document.getElementById('hoaEscalationNum');
+    const insNum = document.getElementById('insNum');
+    const insInflationNum = document.getElementById('insInflationNum');
+    const maintPctNum = document.getElementById('maintPctNum');
+    const pmiRateNum = document.getElementById('pmiRateNum');
+    const pmiStatusText = document.getElementById('pmiStatusText');
+
+    // KPI Elements
+    const kpiInitialCash = document.getElementById('kpiInitialCash');
+    const kpiInitialCashSub = document.getElementById('kpiInitialCashSub');
+    const kpiMonth1Outlay = document.getElementById('kpiMonth1Outlay');
+    const kpiMonth1Split = document.getElementById('kpiMonth1Split');
+    const kpiPayoffHorizon = document.getElementById('kpiPayoffHorizon');
+    const kpiPayoffSub = document.getElementById('kpiPayoffSub');
+    const kpiFinalEquity = document.getElementById('kpiFinalEquity');
+    const kpiFinalEquitySub = document.getElementById('kpiFinalEquitySub');
     const scheduleTableBody = document.getElementById('scheduleTableBody');
 
-    const mathMonthlyRate = document.getElementById('mathMonthlyRate');
-    const mathPaymentFormula = document.getElementById('mathPaymentFormula');
+    // Formula elements
+    const mathFinancingFormula = document.getElementById('mathFinancingFormula');
+    const mathOverpayFormula = document.getElementById('mathOverpayFormula');
+    const mathProp13Formula = document.getElementById('mathProp13Formula');
+    const mathPmiFormula = document.getElementById('mathPmiFormula');
 
-    // Model Reference Math Containers
-    const mathRefRecurrence = document.getElementById('mathRefRecurrence');
-    const mathRefRetrospective = document.getElementById('mathRefRetrospective');
-    const mathRefPaymentDerivation = document.getElementById('mathRefPaymentDerivation');
-    const mathRefPrincipalProgression = document.getElementById('mathRefPrincipalProgression');
-    const mathRefProspective = document.getElementById('mathRefProspective');
-
-    // DOM Elements - Docs Viewer
+    // Docs Elements
     const docNavList = document.getElementById('docNavList');
     const docSourcePath = document.getElementById('docSourcePath');
     const markdownRenderArea = document.getElementById('markdownRenderArea');
@@ -851,11 +1051,9 @@
       return isNaN(parsed) ? 0 : parsed;
     }
 
-    // --- Tab Switching Logic ---
+    // --- Tab Switching ---
     function switchTab(tabId) {
-      tabBtns.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabId);
-      });
+      tabBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
       modelTab.classList.toggle('active', tabId === 'modelTab');
       docsTab.classList.toggle('active', tabId === 'docsTab');
 
@@ -864,256 +1062,421 @@
       }
     }
 
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
+    tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    returnToModelBtn.addEventListener('click', () => switchTab('modelTab'));
 
-    viewDerivationBtn.addEventListener('click', () => {
-      currentDocId = "mortgage_amortization.md";
-      switchTab('docsTab');
-    });
+    // --- Overpayment Grid Generation (Years 1 to 10) ---
+    function initOverpayGrid() {
+      overpayGrid.innerHTML = '';
+      for (let y = 1; y <= 10; y++) {
+        const item = document.createElement('div');
+        item.className = 'year-overpay-item';
+        item.innerHTML = `
+          <span>Year ${y} Extra</span>
+          <input type="text" class="year-overpay-input" data-year="${y}" value="${customOverpayments[y] ? formatCurrency(customOverpayments[y]) : '$0'}">
+        `;
+        const inp = item.querySelector('input');
+        inp.addEventListener('change', () => {
+          const val = parseFormattedNumber(inp.value);
+          if (val > 0) {
+            customOverpayments[y] = val;
+            inp.value = formatCurrency(val);
+          } else {
+            delete customOverpayments[y];
+            inp.value = '$0';
+          }
+          recalculate();
+        });
+        overpayGrid.appendChild(item);
+      }
+    }
 
-    returnToModelBtn.addEventListener('click', () => {
-      switchTab('modelTab');
+    // --- Two-Way Input Syncing ---
+    // Purchase Price
+    priceSlider.addEventListener('input', () => {
+      purchasePrice = parseFloat(priceSlider.value);
+      priceNum.value = new Intl.NumberFormat('en-US').format(purchasePrice);
+      syncDownPaymentDollar();
+      recalculate();
     });
-
-    // --- Input Syncing ---
-    principalSlider.addEventListener('input', () => {
-      principal = parseFloat(principalSlider.value);
-      principalNum.value = new Intl.NumberFormat('en-US').format(principal);
+    priceNum.addEventListener('change', () => {
+      purchasePrice = Math.max(50000, parseFormattedNumber(priceNum.value));
+      priceNum.value = new Intl.NumberFormat('en-US').format(purchasePrice);
+      priceSlider.value = Math.min(priceSlider.max, Math.max(priceSlider.min, purchasePrice));
+      syncDownPaymentDollar();
       recalculate();
     });
 
-    principalNum.addEventListener('change', () => {
-      const val = parseFormattedNumber(principalNum.value);
-      principal = Math.max(10000, val);
-      principalNum.value = new Intl.NumberFormat('en-US').format(principal);
-      principalSlider.value = Math.min(principalSlider.max, Math.max(principalSlider.min, principal));
+    // Down Payment %
+    function syncDownPaymentDollar() {
+      const dollars = purchasePrice * downPct;
+      downDollarNum.value = new Intl.NumberFormat('en-US').format(dollars);
+    }
+    downPctSlider.addEventListener('input', () => {
+      downPct = parseFloat(downPctSlider.value) / 100.0;
+      downPctNum.value = (downPct * 100).toFixed(0);
+      syncDownPaymentDollar();
+      recalculate();
+    });
+    downPctNum.addEventListener('change', () => {
+      let pct = parseFloat(downPctNum.value);
+      if (isNaN(pct)) pct = 20;
+      pct = Math.max(0, Math.min(100, pct));
+      downPct = pct / 100.0;
+      downPctNum.value = pct.toFixed(0);
+      downPctSlider.value = pct;
+      syncDownPaymentDollar();
+      recalculate();
+    });
+    downDollarNum.addEventListener('change', () => {
+      const dollars = parseFormattedNumber(downDollarNum.value);
+      downPct = Math.max(0, Math.min(1.0, dollars / purchasePrice));
+      downPctNum.value = (downPct * 100).toFixed(1);
+      downPctSlider.value = downPct * 100;
+      syncDownPaymentDollar();
       recalculate();
     });
 
+    // Closing Costs %
+    closingPctNum.addEventListener('change', () => {
+      closingPct = Math.max(0, parseFloat(closingPctNum.value) || 0) / 100.0;
+      recalculate();
+    });
+
+    // Rate
     rateSlider.addEventListener('input', () => {
       annualRate = parseFloat(rateSlider.value) / 100.0;
       rateNum.value = (annualRate * 100).toFixed(2);
       recalculate();
     });
-
     rateNum.addEventListener('change', () => {
-      const val = parseFloat(rateNum.value);
-      annualRate = (isNaN(val) ? 6.75 : Math.max(0.01, val)) / 100.0;
-      rateNum.value = (annualRate * 100).toFixed(2);
-      rateSlider.value = Math.min(rateSlider.max, Math.max(rateSlider.min, annualRate * 100));
+      annualRate = Math.max(0.001, parseFloat(rateNum.value) || 6.75) / 100.0;
+      rateSlider.value = annualRate * 100;
       recalculate();
     });
 
+    // Term
     function setTermYears(years) {
       loanYears = years;
       termYearsNum.value = years;
-      termBtns.forEach(b => {
-        b.classList.toggle('active', parseInt(b.dataset.years, 10) === years);
-      });
+      termBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.years, 10) === years));
       recalculate();
     }
-
-    termBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        setTermYears(parseInt(btn.dataset.years, 10));
-      });
-    });
-
+    termBtns.forEach(btn => btn.addEventListener('click', () => setTermYears(parseInt(btn.dataset.years, 10))));
     termYearsNum.addEventListener('change', () => {
-      const val = parseInt(termYearsNum.value, 10);
-      setTermYears(isNaN(val) ? 30 : Math.max(1, Math.min(50, val)));
+      const y = parseInt(termYearsNum.value, 10);
+      setTermYears(isNaN(y) ? 30 : Math.max(1, Math.min(50, y)));
     });
 
-    // --- Calculations ---
-    function calculateSchedule(P, r_annual, years) {
-      const n = years * 12;
-      const r = r_annual / 12.0;
-      const factor = Math.pow(1 + r, n);
-      const M = r === 0 ? P / n : P * (r * factor) / (factor - 1);
+    // Default Overpay
+    defaultOverpaySlider.addEventListener('input', () => {
+      defaultAnnualOverpay = parseFloat(defaultOverpaySlider.value);
+      defaultOverpayNum.value = new Intl.NumberFormat('en-US').format(defaultAnnualOverpay);
+      recalculate();
+    });
+    defaultOverpayNum.addEventListener('change', () => {
+      defaultAnnualOverpay = parseFormattedNumber(defaultOverpayNum.value);
+      defaultOverpayNum.value = new Intl.NumberFormat('en-US').format(defaultAnnualOverpay);
+      defaultOverpaySlider.value = Math.min(defaultOverpaySlider.max, defaultAnnualOverpay);
+      recalculate();
+    });
 
-      let balance = P;
+    // Appreciation & Taxes
+    appreciationSlider.addEventListener('input', () => {
+      appreciationRate = parseFloat(appreciationSlider.value) / 100.0;
+      appreciationNum.value = (appreciationRate * 100).toFixed(2);
+      recalculate();
+    });
+    appreciationNum.addEventListener('change', () => {
+      appreciationRate = (parseFloat(appreciationNum.value) || 4.5) / 100.0;
+      appreciationSlider.value = appreciationRate * 100;
+      recalculate();
+    });
+
+    propTaxSlider.addEventListener('input', () => {
+      propTaxRate = parseFloat(propTaxSlider.value) / 100.0;
+      propTaxRateNum.value = (propTaxRate * 100).toFixed(2);
+      recalculate();
+    });
+    propTaxRateNum.addEventListener('change', () => {
+      propTaxRate = (parseFloat(propTaxRateNum.value) || 1.2) / 100.0;
+      propTaxSlider.value = propTaxRate * 100;
+      recalculate();
+    });
+
+    // Operational Friction Inputs
+    hoaNum.addEventListener('change', () => { monthlyHoa = Math.max(0, parseFloat(hoaNum.value) || 0); recalculate(); });
+    hoaEscalationNum.addEventListener('change', () => { hoaInflation = (parseFloat(hoaEscalationNum.value) || 0) / 100.0; recalculate(); });
+    insNum.addEventListener('change', () => { annualInsurance = Math.max(0, parseFloat(insNum.value) || 0); recalculate(); });
+    insInflationNum.addEventListener('change', () => { insInflation = (parseFloat(insInflationNum.value) || 0) / 100.0; recalculate(); });
+    maintPctNum.addEventListener('change', () => { maintenancePct = Math.max(0, parseFloat(maintPctNum.value) || 0) / 100.0; recalculate(); });
+    pmiRateNum.addEventListener('change', () => { pmiRate = Math.max(0, parseFloat(pmiRateNum.value) || 0) / 100.0; recalculate(); });
+
+    // --- Mathematical Calculations (Strictly 1:1 with rent_vs_buy.py) ---
+    function simulateOwnership() {
+      const totalMonths = loanYears * 12;
+      const principal = purchasePrice * (1.0 - downPct);
+      const r = annualRate / 12.0;
+
+      // Contractual payment
+      const factor = Math.pow(1 + r, totalMonths);
+      const contractualM = (r === 0 || principal <= 0) ? principal / totalMonths : (principal * r * factor) / (factor - 1.0);
+
+      const pmiThreshold = 0.80 * purchasePrice;
+      const monthlyPmiPremium = (downPct < 0.20) ? (pmiRate * principal / 12.0) : 0.0;
+
+      let balance = principal;
       let cumInterest = 0;
       let cumPrincipal = 0;
-      let crossoverMonth = null;
+      let cumOutlay = 0;
+      let cumUnrecoverable = 0;
+      let payoffMonth = totalMonths;
+
       const monthly = [];
 
-      for (let k = 1; k <= n; k++) {
-        let interest = balance * r;
-        let principalPmt = M - interest;
+      for (let k = 1; k <= totalMonths; k++) {
+        const yearIdx = Math.floor((k - 1) / 12);
+        const yearNum = yearIdx + 1;
 
-        if (k === n || principalPmt > balance) {
-          principalPmt = balance;
-          interest = M - principalPmt;
-          balance = 0;
-        } else {
-          balance -= principalPmt;
+        // Extra principal allocation
+        const annualExtra = (customOverpayments[yearNum] !== undefined) ? customOverpayments[yearNum] : defaultAnnualOverpay;
+        let x_k = annualExtra / 12.0;
+
+        let interest_k = 0;
+        let sched_principal = 0;
+        let total_principal_k = 0;
+        let actual_contractual_m = 0;
+
+        if (balance > 0) {
+          interest_k = balance * r;
+          sched_principal = contractualM - interest_k;
+          total_principal_k = sched_principal + x_k;
+          actual_contractual_m = contractualM;
+
+          if (total_principal_k >= balance) {
+            total_principal_k = balance;
+            actual_contractual_m = interest_k + Math.max(0, balance - x_k);
+            x_k = Math.min(x_k, balance);
+            sched_principal = total_principal_k - x_k;
+            balance = 0;
+            if (payoffMonth === totalMonths) payoffMonth = k;
+          } else {
+            balance -= total_principal_k;
+          }
         }
 
-        cumInterest += interest;
-        cumPrincipal += principalPmt;
+        // PMI
+        const pmi_k = (balance > pmiThreshold && downPct < 0.20) ? monthlyPmiPremium : 0.0;
 
-        if (crossoverMonth === null && principalPmt >= interest) {
-          crossoverMonth = k;
-        }
+        // Prop 13 Tax
+        const assessed_v = purchasePrice * Math.pow(1.02, yearIdx);
+        const prop_tax_k = (assessed_v * propTaxRate) / 12.0;
+
+        // Market Value & Equity
+        const home_value_k = purchasePrice * Math.pow(1.0 + appreciationRate, k / 12.0);
+        const equity_k = home_value_k - balance;
+
+        // Friction
+        const insurance_k = (annualInsurance * Math.pow(1.0 + insInflation, yearIdx)) / 12.0;
+        const hoa_k = monthlyHoa * Math.pow(1.0 + hoaInflation, yearIdx);
+        const maintenance_k = (home_value_k * maintenancePct) / 12.0;
+
+        const outlay_k = actual_contractual_m + x_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k;
+        const unrecoverable_k = interest_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k;
+
+        cumInterest += interest_k;
+        cumPrincipal += total_principal_k;
+        cumOutlay += outlay_k;
+        cumUnrecoverable += unrecoverable_k;
 
         monthly.push({
           month: k,
-          payment: M,
-          interest: interest,
-          principal: principalPmt,
+          year: yearNum,
+          contractual_m: actual_contractual_m,
+          extra_principal: x_k,
+          interest: interest_k,
+          principal: total_principal_k,
           balance: balance,
-          cum_interest: cumInterest,
-          cum_principal: cumPrincipal
+          pmi: pmi_k,
+          tax: prop_tax_k,
+          insurance: insurance_k,
+          hoa: hoa_k,
+          maintenance: maintenance_k,
+          outlay: outlay_k,
+          unrecoverable: unrecoverable_k,
+          home_value: home_value_k,
+          assessed_value: assessed_v,
+          equity: equity_k
         });
       }
 
+      // Aggregate annual
       const annual = [];
-      for (let y = 0; y < years; y++) {
+      for (let y = 0; y < loanYears; y++) {
         const slice = monthly.slice(y * 12, (y + 1) * 12);
         if (slice.length === 0) continue;
         annual.push({
           year: y + 1,
-          interest: slice.reduce((sum, m) => sum + m.interest, 0),
-          principal: slice.reduce((sum, m) => sum + m.principal, 0),
-          ending_balance: slice[slice.length - 1].balance
+          outlay: slice.reduce((s, m) => s + m.outlay, 0),
+          principal: slice.reduce((s, m) => s + m.principal, 0),
+          interest: slice.reduce((s, m) => s + m.interest, 0),
+          extra: slice.reduce((s, m) => s + m.extra_principal, 0),
+          pmi: slice.reduce((s, m) => s + m.pmi, 0),
+          tax: slice.reduce((s, m) => s + m.tax, 0),
+          ops: slice.reduce((s, m) => s + m.insurance + m.hoa + m.maintenance, 0),
+          ending_balance: slice[slice.length - 1].balance,
+          ending_value: slice[slice.length - 1].home_value,
+          ending_assessed: slice[slice.length - 1].assessed_value,
+          ending_equity: slice[slice.length - 1].equity
         });
       }
 
       return {
-        P, r_annual, r, n, years, M,
-        total_payments: M * n,
-        total_interest: cumInterest,
-        total_principal: cumPrincipal,
-        crossover_month: crossoverMonth,
-        crossover_year: crossoverMonth ? +(crossoverMonth / 12).toFixed(1) : null,
-        annual,
-        monthly
+        principal,
+        contractualM,
+        payoffMonth,
+        totalInterest: cumInterest,
+        totalPrincipal: cumPrincipal,
+        totalOutlay: cumOutlay,
+        totalUnrecoverable: cumUnrecoverable,
+        monthly,
+        annual
       };
     }
 
-    function renderMath(rAnnual, rMonthly) {
+    // --- Render KaTeX Inline Formulas ---
+    function renderInlineMath() {
       if (typeof katex === 'undefined') return;
 
-      const rPct = (rAnnual * 100).toFixed(2);
-      const rmPct = (rMonthly * 100).toFixed(4);
+      const p = purchasePrice * (1.0 - downPct);
+      const rMonthly = annualRate / 12.0;
 
-      // Live parameter formulas
       katex.render(
-        `r = \\frac{r_a}{12} = \\frac{${rPct}\\%}{12} = ${rmPct}\\%`,
-        mathMonthlyRate,
+        `P = V_0(1 - d), \\quad M = P \\cdot \\frac{r(1+r)^n}{(1+r)^n - 1}`,
+        mathFinancingFormula,
         { displayMode: false, throwOnError: false }
       );
 
       katex.render(
-        `M = P \\cdot \\frac{r(1 + r)^n}{(1 + r)^n - 1}`,
-        mathPaymentFormula,
-        { displayMode: false, throwOnError: false }
-      );
-
-      // Collapsible Model Reference formulas (strictly formatted to never split)
-      katex.render(
-        `B_k = (1 + r) B_{k-1} - M \\quad \\text{with} \\; B_0 = P`,
-        mathRefRecurrence,
+        `p_k = (M - I_k) + x_k, \\quad B_k = (1+r)B_{k-1} - (M + x_k)`,
+        mathOverpayFormula,
         { displayMode: false, throwOnError: false }
       );
 
       katex.render(
-        `B_k = P (1 + r)^k - M \\cdot \\frac{(1 + r)^k - 1}{r}`,
-        mathRefRetrospective,
+        `A_y = V_0(1.02)^y, \\quad \\tau_{\\text{effective}}(y) = \\tau \\left(\\frac{1.02}{1 + g_v}\\right)^y`,
+        mathProp13Formula,
         { displayMode: false, throwOnError: false }
       );
 
       katex.render(
-        `B_n = 0 \\implies M = P \\cdot \\frac{r(1 + r)^n}{(1 + r)^n - 1}`,
-        mathRefPaymentDerivation,
-        { displayMode: false, throwOnError: false }
-      );
-
-      katex.render(
-        `p_k = p_1 (1 + r)^{k-1} \\quad \\text{where} \\; p_1 = M - r P`,
-        mathRefPrincipalProgression,
-        { displayMode: false, throwOnError: false }
-      );
-
-      katex.render(
-        `B_k = M \\cdot \\frac{1 - (1 + r)^{-(n - k)}}{r}`,
-        mathRefProspective,
+        `\\text{PMI}_k = \\frac{r_{\\text{pmi}} P}{12} \\cdot \\mathbf{1}_{\\{B_{k-1} > 0.80 V_0\\}}`,
+        mathPmiFormula,
         { displayMode: false, throwOnError: false }
       );
     }
 
     function recalculate() {
-      renderMath(annualRate, annualRate / 12.0);
-      const data = calculateSchedule(principal, annualRate, loanYears);
-      renderUI(data);
-    }
+      renderInlineMath();
 
-    function renderUI(data) {
-      kpiMonthlyPayment.textContent = formatCurrencyCents(data.M);
-      if (data.monthly.length > 0) {
-        const m1 = data.monthly[0];
-        kpiFirstMonthSplit.textContent = `Month 1: ${formatCurrency(m1.interest)} int / ${formatCurrency(m1.principal)} prin`;
-      }
+      // Update basic acquisition text
+      const principal = purchasePrice * (1.0 - downPct);
+      const closingDollar = purchasePrice * closingPct;
+      const initialCash = (purchasePrice * downPct) + closingDollar;
 
-      kpiTotalInterest.textContent = formatCurrency(data.total_interest);
-      const ratio = ((data.total_interest / data.P) * 100).toFixed(1);
-      kpiInterestRatio.textContent = `${ratio}% of original loan`;
+      closingDollarText.textContent = formatCurrency(closingDollar);
+      principalDisplayText.textContent = formatCurrency(principal);
+      ltvDisplayText.textContent = `LTV: ${((1.0 - downPct) * 100).toFixed(1)}%`;
 
-      kpiTotalCost.textContent = formatCurrency(data.total_payments);
-
-      if (data.crossover_year) {
-        kpiCrossover.textContent = `Year ${data.crossover_year}`;
-        kpiCrossoverMonth.textContent = `Month ${data.crossover_month} of ${data.n}`;
+      if (downPct >= 0.20) {
+        pmiStatusText.textContent = "PMI Inactive (Down ≥ 20%)";
+        pmiStatusText.style.color = "var(--principal)";
       } else {
-        kpiCrossover.textContent = "N/A";
-        kpiCrossoverMonth.textContent = "Principal exceeds interest from start";
+        const monthlyPmi = (pmiRate * principal) / 12.0;
+        pmiStatusText.textContent = `PMI Active: ~${formatCurrency(monthlyPmi)}/mo until 80% LTV`;
+        pmiStatusText.style.color = "var(--pmi)";
       }
 
-      renderPaymentChart(data.annual);
-      renderBalanceChart(data.annual);
-      renderTable(data.annual);
+      const sim = simulateOwnership();
+
+      // Update KPI
+      kpiInitialCash.textContent = formatCurrency(initialCash);
+      kpiInitialCashSub.textContent = `Down: ${formatCurrency(purchasePrice * downPct)} + Closing: ${formatCurrency(closingDollar)}`;
+
+      if (sim.monthly.length > 0) {
+        const m1 = sim.monthly[0];
+        kpiMonth1Outlay.textContent = formatCurrency(m1.outlay);
+        kpiMonth1Split.textContent = `Equity: ${formatCurrency(m1.principal)} / Friction: ${formatCurrency(m1.unrecoverable)}`;
+      }
+
+      const totalMonths = loanYears * 12;
+      const payoffYrs = (sim.payoffMonth / 12).toFixed(1);
+      kpiPayoffHorizon.textContent = `Year ${payoffYrs}`;
+
+      if (sim.payoffMonth < totalMonths) {
+        const savedMonths = totalMonths - sim.payoffMonth;
+        // Estimate interest saved relative to baseline
+        const baseFactor = Math.pow(1 + (annualRate/12.0), totalMonths);
+        const baseM = (principal * (annualRate/12.0) * baseFactor) / (baseFactor - 1.0);
+        const baseTotalInterest = (baseM * totalMonths) - principal;
+        const interestSaved = Math.max(0, baseTotalInterest - sim.totalInterest);
+        kpiPayoffSub.textContent = `${savedMonths} mo early! Saved ~${formatCurrency(interestSaved)} interest`;
+        kpiPayoffSub.style.color = "var(--extra-principal)";
+      } else {
+        kpiPayoffSub.textContent = `${totalMonths} standard monthly payments`;
+        kpiPayoffSub.style.color = "var(--text-muted)";
+      }
+
+      const finalYr = sim.annual[sim.annual.length - 1];
+      kpiFinalEquity.textContent = formatCurrency(finalYr.ending_equity);
+      kpiFinalEquitySub.textContent = `Home Value: ${formatCurrency(finalYr.ending_value)} at Yr ${loanYears}`;
+
+      renderOutlayChart(sim.annual);
+      renderEquityChart(sim.annual);
+      renderTable(sim.annual);
     }
 
-    function renderPaymentChart(annualSchedule) {
-      const labels = annualSchedule.map(a => `Yr ${a.year}`);
-      const interestData = annualSchedule.map(a => a.interest);
-      const principalData = annualSchedule.map(a => a.principal);
+    // --- Chart 1: Outlay Composition Stack ---
+    function renderOutlayChart(annual) {
+      const labels = annual.map(a => `Yr ${a.year}`);
+      const principalData = annual.map(a => a.principal - a.extra);
+      const extraData = annual.map(a => a.extra);
+      const interestData = annual.map(a => a.interest);
+      const pmiData = annual.map(a => a.pmi);
+      const taxData = annual.map(a => a.tax);
+      const opsData = annual.map(a => a.ops);
 
-      const ctx = document.getElementById('paymentCompositionChart').getContext('2d');
-      if (paymentChartInstance) {
-        paymentChartInstance.data.labels = labels;
-        paymentChartInstance.data.datasets[0].data = interestData;
-        paymentChartInstance.data.datasets[1].data = principalData;
-        paymentChartInstance.update();
+      const ctx = document.getElementById('outlayChart').getContext('2d');
+      if (outlayChartInstance) {
+        outlayChartInstance.data.labels = labels;
+        outlayChartInstance.data.datasets[0].data = principalData;
+        outlayChartInstance.data.datasets[1].data = extraData;
+        outlayChartInstance.data.datasets[2].data = interestData;
+        outlayChartInstance.data.datasets[3].data = pmiData;
+        outlayChartInstance.data.datasets[4].data = taxData;
+        outlayChartInstance.data.datasets[5].data = opsData;
+        outlayChartInstance.update();
         return;
       }
 
-      paymentChartInstance = new Chart(ctx, {
+      outlayChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: labels,
           datasets: [
-            {
-              label: 'Interest Paid',
-              data: interestData,
-              backgroundColor: '#f87171',
-              stack: 'Stack 0',
-            },
-            {
-              label: 'Principal Paid',
-              data: principalData,
-              backgroundColor: '#34d399',
-              stack: 'Stack 0',
-            }
+            { label: 'Scheduled Principal', data: principalData, backgroundColor: '#34d399', stack: 'Stack 0' },
+            { label: 'Extra Prepayment', data: extraData, backgroundColor: '#10b981', stack: 'Stack 0' },
+            { label: 'Mortgage Interest', data: interestData, backgroundColor: '#f87171', stack: 'Stack 0' },
+            { label: 'PMI Insurance', data: pmiData, backgroundColor: '#fbbf24', stack: 'Stack 0' },
+            { label: 'Prop 13 Property Tax', data: taxData, backgroundColor: '#fb923c', stack: 'Stack 0' },
+            { label: 'HOA + Ins + Maint', data: opsData, backgroundColor: '#60a5fa', stack: 'Stack 0' }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'top', labels: { color: '#94a3b8' } },
+            legend: { position: 'top', labels: { color: '#94a3b8', font: { size: 11 } } },
             tooltip: {
               callbacks: {
                 label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
@@ -1124,10 +1487,7 @@
             x: { stacked: true, ticks: { color: '#94a3b8', maxTicksLimit: 15 }, grid: { display: false } },
             y: {
               stacked: true,
-              ticks: {
-                color: '#94a3b8',
-                callback: (val) => '$' + (val / 1000).toFixed(0) + 'k'
-              },
+              ticks: { color: '#94a3b8', callback: (val) => '$' + (val / 1000).toFixed(0) + 'k' },
               grid: { color: '#334155' }
             }
           }
@@ -1135,50 +1495,85 @@
       });
     }
 
-    function renderBalanceChart(annualSchedule) {
-      const labels = annualSchedule.map(a => `Yr ${a.year}`);
-      const balances = annualSchedule.map(a => a.ending_balance);
+    // --- Chart 2: Equity & Debt Trajectory ---
+    function renderEquityChart(annual) {
+      const labels = annual.map(a => `Yr ${a.year}`);
+      const homeValues = annual.map(a => a.ending_value);
+      const debts = annual.map(a => a.ending_balance);
+      const equities = annual.map(a => a.ending_equity);
+      const assessedValues = annual.map(a => a.ending_assessed);
 
-      const ctx = document.getElementById('balanceChart').getContext('2d');
-      if (balanceChartInstance) {
-        balanceChartInstance.data.labels = labels;
-        balanceChartInstance.data.datasets[0].data = balances;
-        balanceChartInstance.update();
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      if (equityChartInstance) {
+        equityChartInstance.data.labels = labels;
+        equityChartInstance.data.datasets[0].data = homeValues;
+        equityChartInstance.data.datasets[1].data = debts;
+        equityChartInstance.data.datasets[2].data = equities;
+        equityChartInstance.data.datasets[3].data = assessedValues;
+        equityChartInstance.update();
         return;
       }
 
-      balanceChartInstance = new Chart(ctx, {
+      equityChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
           labels: labels,
-          datasets: [{
-            label: 'Remaining Principal Balance',
-            data: balances,
-            borderColor: '#818cf8',
-            backgroundColor: 'rgba(129, 140, 248, 0.15)',
-            fill: true,
-            tension: 0.25,
-            pointRadius: 2,
-          }]
+          datasets: [
+            {
+              label: 'Home Market Value',
+              data: homeValues,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.08)',
+              fill: true,
+              tension: 0.2,
+              borderWidth: 2,
+              pointRadius: 1
+            },
+            {
+              label: 'Gross Home Equity',
+              data: equities,
+              borderColor: '#34d399',
+              backgroundColor: 'rgba(52, 211, 153, 0.12)',
+              fill: true,
+              tension: 0.2,
+              borderWidth: 2,
+              pointRadius: 1
+            },
+            {
+              label: 'Remaining Debt Balance',
+              data: debts,
+              borderColor: '#f87171',
+              borderDash: [5, 5],
+              tension: 0.2,
+              borderWidth: 2,
+              pointRadius: 1
+            },
+            {
+              label: 'Prop 13 Assessed Value',
+              data: assessedValues,
+              borderColor: '#fb923c',
+              borderDash: [3, 3],
+              tension: 0.2,
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'top', labels: { color: '#94a3b8' } },
+            legend: { position: 'top', labels: { color: '#94a3b8', font: { size: 11 } } },
             tooltip: {
               callbacks: {
-                label: (ctx) => `Remaining Balance: ${formatCurrency(ctx.raw)}`
+                label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
               }
             }
           },
           scales: {
             x: { ticks: { color: '#94a3b8', maxTicksLimit: 15 }, grid: { display: false } },
             y: {
-              ticks: {
-                color: '#94a3b8',
-                callback: (val) => '$' + (val / 1000).toFixed(0) + 'k'
-              },
+              ticks: { color: '#94a3b8', callback: (val) => '$' + (val / 1000000).toFixed(1) + 'M' },
               grid: { color: '#334155' }
             }
           }
@@ -1186,19 +1581,25 @@
       });
     }
 
-    function renderTable(annualSchedule) {
-      scheduleTableBody.innerHTML = annualSchedule.map(row => `
+    // --- Table Rendering ---
+    function renderTable(annual) {
+      scheduleTableBody.innerHTML = annual.map(row => `
         <tr>
           <td style="text-align: left; font-weight: 600; color: #94a3b8;">Year ${row.year}</td>
-          <td style="color: #f87171;">${formatCurrency(row.interest)}</td>
-          <td style="color: #34d399;">${formatCurrency(row.principal)}</td>
-          <td>${formatCurrency(row.interest + row.principal)}</td>
-          <td style="font-weight: 600; color: #818cf8;">${formatCurrency(row.ending_balance)}</td>
+          <td style="font-weight: 600;">${formatCurrency(row.outlay)}</td>
+          <td style="color: var(--principal);">${formatCurrency(row.principal)}</td>
+          <td style="color: var(--interest);">${formatCurrency(row.interest)}</td>
+          <td style="color: var(--extra-principal);">${row.extra > 0 ? formatCurrency(row.extra) : '-'}</td>
+          <td style="color: var(--tax);">${formatCurrency(row.tax)}</td>
+          <td style="color: var(--hoa);">${formatCurrency(row.ops)}</td>
+          <td style="color: var(--balance);">${formatCurrency(row.ending_balance)}</td>
+          <td style="color: var(--accent);">${formatCurrency(row.ending_value)}</td>
+          <td style="font-weight: 700; color: var(--equity);">${formatCurrency(row.ending_equity)}</td>
         </tr>
       `).join('');
     }
 
-    // --- Embedded Documentation Reader ---
+    // --- Documentation Tab Reader ---
     function getDocsCatalog() {
       try {
         const el = document.getElementById('docs-data');
@@ -1211,7 +1612,7 @@
     function initDocsNav() {
       const catalog = getDocsCatalog();
       docNavList.innerHTML = '';
-      
+
       const fileKeys = Object.keys(catalog);
       if (fileKeys.length === 0) {
         docNavList.innerHTML = '<li style="color: var(--text-muted); font-size: 0.85rem;">No bundled docs found. Run python3 build.py.</li>';
@@ -1235,24 +1636,18 @@
     async function loadDocument(filename) {
       currentDocId = filename;
       let markdownText = "";
-      let sourcePath = `docs/explanations/${filename}`;
+      const sourcePath = `docs/explanations/${filename}`;
 
-      // 1. Dynamic fetch if served over HTTP
+      // 1. Try dynamic fetch if served over HTTP
       try {
         const resp = await fetch(sourcePath);
-        if (resp.ok) {
-          markdownText = await resp.text();
-        }
-      } catch (e) {
-        // file:// protocol fallback
-      }
+        if (resp.ok) markdownText = await resp.text();
+      } catch (e) {}
 
-      // 2. Read from embedded <script id="docs-data">
+      // 2. Fall back to embedded catalog
       if (!markdownText) {
         const catalog = getDocsCatalog();
-        if (catalog[filename]) {
-          markdownText = catalog[filename].content;
-        }
+        if (catalog[filename]) markdownText = catalog[filename].content;
       }
 
       if (!markdownText) {
@@ -1281,6 +1676,7 @@
 
     // Startup
     window.addEventListener('DOMContentLoaded', () => {
+      initOverpayGrid();
       initDocsNav();
       setTimeout(recalculate, 60);
     });
