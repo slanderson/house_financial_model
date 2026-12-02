@@ -66,6 +66,27 @@ class MonthlyOwnershipState:
     cumulative_unrecoverable: float # Total unrecoverable costs accumulated through month k
 
 
+@dataclass(frozen=True)
+class AnnualOwnershipSummary:
+    """Annual aggregation of monthly homeownership cash flows and year-end balance sheet."""
+    year: int                    # y: Calendar year index (1 to term_years)
+    total_cash_outlay: float     # Sum of monthly outlays during year y
+    scheduled_principal: float   # Sum of scheduled contractual principal paid during year y
+    extra_principal: float       # Sum of extra principal prepayments during year y
+    total_principal_paid: float  # Total debt reduction during year y
+    interest_payment: float      # Sum of mortgage interest paid during year y
+    pmi: float                   # Sum of PMI paid during year y
+    property_tax: float          # Sum of property tax paid during year y
+    insurance: float             # Sum of homeowners insurance paid during year y
+    hoa: float                   # Sum of HOA dues paid during year y
+    maintenance: float           # Sum of maintenance reserves during year y
+    unrecoverable_cost: float    # Sum of unrecoverable ownership friction during year y
+    ending_balance: float        # Remaining mortgage debt at end of year y
+    ending_home_value: float     # Fair market value at end of year y
+    ending_assessed_value: float # Prop 13 assessed value at end of year y
+    ending_home_equity: float    # Gross home equity (V_k - B_k) at end of year y
+
+
 # --- Pure Mathematical Functions ---
 
 def monthly_rate(annual_rate: float) -> float:
@@ -247,9 +268,9 @@ def generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershi
             # Guard against overpaying past balance
             if total_principal_k >= current_balance:
                 total_principal_k = current_balance
-                actual_contractual_m = interest_k + max(0.0, current_balance - x_k)
-                x_k = min(x_k, current_balance)
-                sched_principal = total_principal_k - x_k
+                sched_principal = min(sched_principal, current_balance)
+                x_k = current_balance - sched_principal
+                actual_contractual_m = interest_k + sched_principal
                 current_balance = 0.0
             else:
                 current_balance -= total_principal_k
@@ -313,6 +334,39 @@ def generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershi
         )
 
     return schedule
+
+
+def aggregate_annual_schedule(
+    schedule: List[MonthlyOwnershipState],
+) -> List[AnnualOwnershipSummary]:
+    """Aggregates a monthly ownership schedule into annual cash flows and year-end balances."""
+    annual: List[AnnualOwnershipSummary] = []
+    for idx in range(0, len(schedule), 12):
+        year_slice = schedule[idx : idx + 12]
+        if not year_slice:
+            continue
+        last_month = year_slice[-1]
+        annual.append(
+            AnnualOwnershipSummary(
+                year=last_month.year,
+                total_cash_outlay=sum(m.total_cash_outlay for m in year_slice),
+                scheduled_principal=sum(m.scheduled_principal for m in year_slice),
+                extra_principal=sum(m.extra_principal for m in year_slice),
+                total_principal_paid=sum(m.total_principal_paid for m in year_slice),
+                interest_payment=sum(m.interest_payment for m in year_slice),
+                pmi=sum(m.pmi for m in year_slice),
+                property_tax=sum(m.property_tax for m in year_slice),
+                insurance=sum(m.insurance for m in year_slice),
+                hoa=sum(m.hoa for m in year_slice),
+                maintenance=sum(m.maintenance for m in year_slice),
+                unrecoverable_cost=sum(m.unrecoverable_cost for m in year_slice),
+                ending_balance=last_month.remaining_balance,
+                ending_home_value=last_month.home_market_value,
+                ending_assessed_value=last_month.assessed_value,
+                ending_home_equity=last_month.home_equity,
+            )
+        )
+    return annual
 
 
 if __name__ == "__main__":

@@ -12,6 +12,12 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Pyodide WASM Python Runtime -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+  <!-- Highlight.js for Python syntax highlighting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+  <script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/python.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -68,6 +74,47 @@
       font-size: 1.5rem;
       font-weight: 700;
       color: var(--text-main);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .engine-status {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--pmi);
+    }
+
+    .engine-status.ready {
+      color: var(--principal);
+      border-color: rgba(52, 211, 153, 0.3);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .engine-status.error {
+      color: var(--interest);
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    pre.python-source-view {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #e2e8f0;
     }
 
     /* Main Navigation Tabs */
@@ -524,13 +571,19 @@
       margin-bottom: 6px;
     }
 
-    .markdown-body code {
+    .markdown-body :not(pre) > code {
       background: #0b1120;
       padding: 2px 6px;
       border-radius: 4px;
       font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;
       font-size: 0.88em;
       color: #38bdf8;
+    }
+
+    .markdown-body pre.python-source-view code.hljs {
+      background: transparent;
+      padding: 0;
+      font-size: inherit;
     }
 
     .markdown-body blockquote {
@@ -553,14 +606,17 @@
   <div class="container">
     <header>
       <h1>California Rent vs. Buy Model</h1>
-      <nav class="nav-tabs">
-        <button type="button" class="tab-btn active" data-tab="modelTab">
-          <span>📊</span> Interactive Model
-        </button>
-        <button type="button" class="tab-btn" data-tab="docsTab">
-          <span>📖</span> Explanations &amp; Derivations
-        </button>
-      </nav>
+      <div class="header-right">
+        <span id="engineStatusBadge" class="engine-status">Loading Python runtime...</span>
+        <nav class="nav-tabs">
+          <button type="button" class="tab-btn active" data-tab="modelTab">
+            <span>📊</span> Interactive Model
+          </button>
+          <button type="button" class="tab-btn" data-tab="docsTab">
+            <span>📖</span> Explanations &amp; Code
+          </button>
+        </nav>
+      </div>
     </header>
 
     <!-- TAB 1: INTERACTIVE MODEL -->
@@ -685,13 +741,16 @@
             <!-- Expandable Custom Overpayment Schedule by Year -->
             <details style="margin-top: 8px;">
               <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--extra-principal);">
-                Customize Extra Payment by Specific Year (Years 1–10)
+                Customize Extra Payment by Specific Year (<span id="overpayRangeLabel">Years 1–30</span>)
               </summary>
-              <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
-                Specify different lump-sum overpayments for each year to test the impact of early debt reduction:
-              </p>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px;">
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;">
+                  Override any year (leave blank to use default above; enter $0 to skip that year):
+                </p>
+                <button type="button" id="resetOverpayBtn" style="background: var(--input-bg); border: 1px solid var(--card-border); color: var(--text-muted); font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap;">Reset All</button>
+              </div>
               <div class="overpayment-grid" id="overpayGrid">
-                <!-- Dynamically generated inputs for Year 1 to 10 -->
+                <!-- Dynamically generated inputs for Year 1 to loanYears -->
               </div>
             </details>
 
@@ -948,6 +1007,15 @@
 }
 </script>
 
+  <!-- Embedded Authoritative Python Model (Executed via Pyodide) -->
+  <script id="python-model" type="application/json">
+{
+  "filename": "rent_vs_buy.py",
+  "path": "rent_vs_buy.py",
+  "source": "\"\"\"Core mathematical modeling formulas for rent vs. buy financial decision analysis.\n\nAll formulas strictly correspond to the mathematical derivations in docs/explanations/.\n\"\"\"\n\nfrom dataclasses import dataclass, field\nfrom typing import Dict, List, Optional\n\n\n@dataclass(frozen=True)\nclass AmortizationMonth:\n    \"\"\"Represents the financial state of a mortgage at discrete month k.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    payment: float               # M: Total monthly payment (Principal + Interest)\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    principal_payment: float     # p_k: Equity-building debt reduction\n    remaining_balance: float     # B_k: Outstanding principal balance at month-end\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n\n\n@dataclass\nclass OwnershipInputs:\n    \"\"\"All input parameters for the expanded homeownership financial model.\"\"\"\n    purchase_price: float = 1_500_000.0          # V_0: Initial property purchase price\n    down_payment_pct: float = 0.20               # d: Down payment fraction (e.g. 0.20 = 20%)\n    closing_costs_pct: float = 0.02              # c_close: Upfront buyer closing costs as fraction of V_0\n    annual_rate: float = 0.0675                  # r_a: Nominal annual mortgage note rate\n    term_years: int = 30                         # Total contractual loan term in years\n    home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate\n    property_tax_rate: float = 0.012             # tau: California ad valorem tax rate (county + local bonds)\n    annual_insurance: float = 1_800.0            # Ins_0: Base Year-1 homeowners insurance premium\n    insurance_inflation_rate: float = 0.03       # g_ins: Annual inflation on insurance premiums\n    monthly_hoa: float = 450.0                   # HOA_0: Base Year-1 monthly HOA dues\n    hoa_inflation_rate: float = 0.035            # g_hoa: Annual escalation rate on HOA dues\n    maintenance_pct: float = 0.0075              # m: Annual maintenance & CapEx reserve as fraction of home value\n    pmi_rate: float = 0.0055                     # r_pmi: Annual PMI rate as fraction of initial loan (if d < 0.20)\n    pmi_dropoff_ltv: float = 0.80                # LTV threshold where PMI terminates (default 80% per HPA)\n    annual_overpayments: Dict[int, float] = field(default_factory=dict)  # Year y -> extra principal payment $X_y\n\n\n@dataclass(frozen=True)\nclass MonthlyOwnershipState:\n    \"\"\"Complete discrete monthly state of the homeownership balance sheet and cash flows.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    year: int                    # y: Calendar year index (1 to term_years)\n    contractual_payment: float   # M: Standard required P&I payment (0 if loan fully extinguished)\n    extra_principal: float       # x_k: Prepayment of principal in month k\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    scheduled_principal: float   # Principal portion from contractual payment\n    total_principal_paid: float  # p_k: Total debt reduction in month k\n    remaining_balance: float     # B_k: Outstanding loan debt balance at month-end\n    pmi: float                   # Monthly PMI premium (0 if LTV <= 80% or d >= 20%)\n    property_tax: float          # Monthly property tax under California Prop 13\n    insurance: float             # Monthly homeowners insurance\n    hoa: float                   # Monthly HOA dues\n    maintenance: float           # Monthly maintenance reserve\n    total_cash_outlay: float     # Total cash spent in month k (P&I + extra + taxes + ops)\n    unrecoverable_cost: float    # Unrecoverable friction in month k (Interest + PMI + taxes + ops)\n    home_market_value: float     # V_k: Fair market value of home\n    assessed_value: float        # A_k: Prop 13 assessed value (capped at 2%/yr)\n    home_equity: float           # Gross home equity: V_k - B_k\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n    cumulative_outlay: float     # Total cash outlay accumulated through month k\n    cumulative_unrecoverable: float # Total unrecoverable costs accumulated through month k\n\n\n@dataclass(frozen=True)\nclass AnnualOwnershipSummary:\n    \"\"\"Annual aggregation of monthly homeownership cash flows and year-end balance sheet.\"\"\"\n    year: int                    # y: Calendar year index (1 to term_years)\n    total_cash_outlay: float     # Sum of monthly outlays during year y\n    scheduled_principal: float   # Sum of scheduled contractual principal paid during year y\n    extra_principal: float       # Sum of extra principal prepayments during year y\n    total_principal_paid: float  # Total debt reduction during year y\n    interest_payment: float      # Sum of mortgage interest paid during year y\n    pmi: float                   # Sum of PMI paid during year y\n    property_tax: float          # Sum of property tax paid during year y\n    insurance: float             # Sum of homeowners insurance paid during year y\n    hoa: float                   # Sum of HOA dues paid during year y\n    maintenance: float           # Sum of maintenance reserves during year y\n    unrecoverable_cost: float    # Sum of unrecoverable ownership friction during year y\n    ending_balance: float        # Remaining mortgage debt at end of year y\n    ending_home_value: float     # Fair market value at end of year y\n    ending_assessed_value: float # Prop 13 assessed value at end of year y\n    ending_home_equity: float    # Gross home equity (V_k - B_k) at end of year y\n\n\n# --- Pure Mathematical Functions ---\n\ndef monthly_rate(annual_rate: float) -> float:\n    \"\"\"Calculates effective monthly interest rate from nominal annual note rate.\n    \n    Formula: r = r_a / 12\n    \"\"\"\n    return annual_rate / 12.0\n\n\ndef calculate_down_payment(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates nominal down payment dollars: D = d * V_0.\"\"\"\n    return purchase_price * down_payment_pct\n\n\ndef calculate_loan_principal(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates initial borrowed loan principal: P = V_0 * (1 - d).\"\"\"\n    return purchase_price * (1.0 - down_payment_pct)\n\n\ndef calculate_closing_costs(purchase_price: float, closing_costs_pct: float) -> float:\n    \"\"\"Calculates upfront buyer closing costs: C_close = c_close * V_0.\"\"\"\n    return purchase_price * closing_costs_pct\n\n\ndef calculate_initial_cash_outlay(\n    purchase_price: float, down_payment_pct: float, closing_costs_pct: float\n) -> float:\n    \"\"\"Calculates total liquid capital required on closing day: D + C_close.\"\"\"\n    return purchase_price * (down_payment_pct + closing_costs_pct)\n\n\ndef calculate_monthly_payment(principal: float, annual_rate: float, months: int = 360) -> float:\n    \"\"\"Calculates constant monthly mortgage payment (Principal + Interest).\n    \n    Formula:\n        M = P * [r * (1 + r)^n] / [(1 + r)^n - 1]\n    \n    In the limiting case where r -> 0:\n        M = P / n\n    \"\"\"\n    if principal <= 0 or months <= 0:\n        return 0.0\n    \n    r = monthly_rate(annual_rate)\n    if r == 0:\n        return principal / months\n    \n    factor = (1.0 + r) ** months\n    return principal * (r * factor) / (factor - 1.0)\n\n\ndef calculate_interest_payment(prior_balance: float, monthly_rate_val: float) -> float:\n    \"\"\"Calculates interest portion of payment at month k based on prior balance.\n    \n    Formula: I_k = r * B_{k-1}\n    \"\"\"\n    return prior_balance * monthly_rate_val\n\n\ndef calculate_principal_payment(monthly_pmt: float, interest_pmt: float) -> float:\n    \"\"\"Calculates principal reduction portion of payment at month k.\n    \n    Formula: p_k = M - I_k\n    \"\"\"\n    return monthly_pmt - interest_pmt\n\n\ndef calculate_remaining_balance(\n    monthly_pmt: float, monthly_rate_val: float, remaining_months: int\n) -> float:\n    \"\"\"Calculates remaining principal balance prospectively from remaining payments.\n    \n    Formula: B_k = M * [1 - (1 + r)^(-(n - k))] / r\n    \"\"\"\n    if remaining_months <= 0:\n        return 0.0\n    if monthly_rate_val == 0:\n        return monthly_pmt * remaining_months\n    \n    return monthly_pmt * (1.0 - (1.0 + monthly_rate_val) ** (-remaining_months)) / monthly_rate_val\n\n\ndef calculate_prop13_tax(initial_assessed_value: float, tax_rate: float, year_index: int) -> float:\n    \"\"\"Calculates California annual property tax under Proposition 13.\n    \n    Assessed value increases are legally capped at 2% per year:\n        A_y = V_0 * (1 + 0.02)^y\n        T_y = tau * A_y\n    \"\"\"\n    assessed_value = initial_assessed_value * (1.02 ** year_index)\n    return assessed_value * tax_rate\n\n\n# --- Discrete Schedule Simulation Engines ---\n\ndef generate_amortization_schedule(\n    principal: float, annual_rate: float, months: int = 360\n) -> List[AmortizationMonth]:\n    \"\"\"Generates the baseline month-by-month amortization schedule for 1..n.\"\"\"\n    if principal <= 0 or months <= 0:\n        return []\n    \n    m_payment = calculate_monthly_payment(principal, annual_rate, months)\n    r = monthly_rate(annual_rate)\n    \n    schedule: List[AmortizationMonth] = []\n    current_balance = principal\n    cum_interest = 0.0\n    cum_principal = 0.0\n    \n    for k in range(1, months + 1):\n        interest_k = calculate_interest_payment(current_balance, r)\n        principal_k = calculate_principal_payment(m_payment, interest_k)\n        \n        if k == months or principal_k > current_balance:\n            principal_k = current_balance\n            interest_k = m_payment - principal_k\n            current_balance = 0.0\n        else:\n            current_balance -= principal_k\n        \n        cum_interest += interest_k\n        cum_principal += principal_k\n        \n        schedule.append(\n            AmortizationMonth(\n                month=k,\n                payment=m_payment,\n                interest_payment=interest_k,\n                principal_payment=principal_k,\n                remaining_balance=current_balance,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n            )\n        )\n        \n    return schedule\n\n\ndef generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershipState]:\n    \"\"\"Generates the comprehensive month-by-month ownership cash flow and balance sheet schedule.\n    \n    Models overpayments, PMI termination, Prop 13 tax cap, operational friction,\n    and leveraged home equity growth.\n    \"\"\"\n    total_months = inputs.term_years * 12\n    v0 = inputs.purchase_price\n    p = calculate_loan_principal(v0, inputs.down_payment_pct)\n    r = monthly_rate(inputs.annual_rate)\n    contractual_m = calculate_monthly_payment(p, inputs.annual_rate, total_months)\n    \n    pmi_threshold = inputs.pmi_dropoff_ltv * v0\n    monthly_pmi_premium = (inputs.pmi_rate * p / 12.0) if inputs.down_payment_pct < 0.20 else 0.0\n\n    current_balance = p\n    cum_interest = 0.0\n    cum_principal = 0.0\n    cum_outlay = 0.0\n    cum_unrecoverable = 0.0\n\n    schedule: List[MonthlyOwnershipState] = []\n\n    for k in range(1, total_months + 1):\n        year_idx = (k - 1) // 12\n        year_num = year_idx + 1\n\n        # 1. Overpayment allocation\n        annual_overpay = inputs.annual_overpayments.get(year_num, 0.0)\n        x_k = annual_overpay / 12.0\n\n        # 2. Mortgage mechanics (if loan not yet extinguished)\n        if current_balance > 0.0:\n            interest_k = calculate_interest_payment(current_balance, r)\n            sched_principal = calculate_principal_payment(contractual_m, interest_k)\n            total_principal_k = sched_principal + x_k\n            actual_contractual_m = contractual_m\n\n            # Guard against overpaying past balance\n            if total_principal_k >= current_balance:\n                total_principal_k = current_balance\n                sched_principal = min(sched_principal, current_balance)\n                x_k = current_balance - sched_principal\n                actual_contractual_m = interest_k + sched_principal\n                current_balance = 0.0\n            else:\n                current_balance -= total_principal_k\n        else:\n            interest_k = 0.0\n            sched_principal = 0.0\n            x_k = 0.0\n            total_principal_k = 0.0\n            actual_contractual_m = 0.0\n\n        # 3. PMI check (based on prior balance relative to original purchase price)\n        pmi_k = monthly_pmi_premium if (current_balance > pmi_threshold and inputs.down_payment_pct < 0.20) else 0.0\n\n        # 4. Property Tax under Proposition 13 (assessed value capped at 2% annual growth)\n        assessed_v = v0 * (1.02 ** year_idx)\n        prop_tax_k = (assessed_v * inputs.property_tax_rate) / 12.0\n\n        # 5. Market Value & Equity\n        home_value_k = v0 * ((1.0 + inputs.home_appreciation_rate) ** (k / 12.0))\n        equity_k = home_value_k - current_balance\n\n        # 6. Operational Friction (Insurance, HOA, Maintenance)\n        insurance_k = (inputs.annual_insurance * ((1.0 + inputs.insurance_inflation_rate) ** year_idx)) / 12.0\n        hoa_k = inputs.monthly_hoa * ((1.0 + inputs.hoa_inflation_rate) ** year_idx)\n        maintenance_k = (home_value_k * inputs.maintenance_pct) / 12.0\n\n        # 7. Cash Flow Aggregates\n        outlay_k = actual_contractual_m + x_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n        unrecoverable_k = interest_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n\n        cum_interest += interest_k\n        cum_principal += total_principal_k\n        cum_outlay += outlay_k\n        cum_unrecoverable += unrecoverable_k\n\n        schedule.append(\n            MonthlyOwnershipState(\n                month=k,\n                year=year_num,\n                contractual_payment=actual_contractual_m,\n                extra_principal=x_k,\n                interest_payment=interest_k,\n                scheduled_principal=sched_principal,\n                total_principal_paid=total_principal_k,\n                remaining_balance=current_balance,\n                pmi=pmi_k,\n                property_tax=prop_tax_k,\n                insurance=insurance_k,\n                hoa=hoa_k,\n                maintenance=maintenance_k,\n                total_cash_outlay=outlay_k,\n                unrecoverable_cost=unrecoverable_k,\n                home_market_value=home_value_k,\n                assessed_value=assessed_v,\n                home_equity=equity_k,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n                cumulative_outlay=cum_outlay,\n                cumulative_unrecoverable=cum_unrecoverable,\n            )\n        )\n\n    return schedule\n\n\ndef aggregate_annual_schedule(\n    schedule: List[MonthlyOwnershipState],\n) -> List[AnnualOwnershipSummary]:\n    \"\"\"Aggregates a monthly ownership schedule into annual cash flows and year-end balances.\"\"\"\n    annual: List[AnnualOwnershipSummary] = []\n    for idx in range(0, len(schedule), 12):\n        year_slice = schedule[idx : idx + 12]\n        if not year_slice:\n            continue\n        last_month = year_slice[-1]\n        annual.append(\n            AnnualOwnershipSummary(\n                year=last_month.year,\n                total_cash_outlay=sum(m.total_cash_outlay for m in year_slice),\n                scheduled_principal=sum(m.scheduled_principal for m in year_slice),\n                extra_principal=sum(m.extra_principal for m in year_slice),\n                total_principal_paid=sum(m.total_principal_paid for m in year_slice),\n                interest_payment=sum(m.interest_payment for m in year_slice),\n                pmi=sum(m.pmi for m in year_slice),\n                property_tax=sum(m.property_tax for m in year_slice),\n                insurance=sum(m.insurance for m in year_slice),\n                hoa=sum(m.hoa for m in year_slice),\n                maintenance=sum(m.maintenance for m in year_slice),\n                unrecoverable_cost=sum(m.unrecoverable_cost for m in year_slice),\n                ending_balance=last_month.remaining_balance,\n                ending_home_value=last_month.home_market_value,\n                ending_assessed_value=last_month.assessed_value,\n                ending_home_equity=last_month.home_equity,\n            )\n        )\n    return annual\n\n\nif __name__ == \"__main__\":\n    # Self-test demonstrating expanded ownership model with overpayment in early years\n    sample_inputs = OwnershipInputs(\n        purchase_price=1_500_000.0,\n        down_payment_pct=0.20,\n        closing_costs_pct=0.02,\n        annual_rate=0.0675,\n        term_years=30,\n        home_appreciation_rate=0.045,\n        property_tax_rate=0.012,\n        annual_insurance=1_800.0,\n        monthly_hoa=450.0,\n        maintenance_pct=0.0075,\n        annual_overpayments={1: 24_000.0, 2: 24_000.0, 3: 24_000.0},  # $2k/mo extra in first 3 years\n    )\n\n    sched = generate_ownership_schedule(sample_inputs)\n    payoff_month = next((m.month for m in sched if m.remaining_balance == 0.0), len(sched))\n\n    print(f\"Purchase Price: ${sample_inputs.purchase_price:,.2f}\")\n    print(f\"Initial Cash Outlay: ${calculate_initial_cash_outlay(sample_inputs.purchase_price, sample_inputs.down_payment_pct, sample_inputs.closing_costs_pct):,.2f}\")\n    print(f\"Contractual P&I Payment (M): ${calculate_monthly_payment(1_200_000, 0.0675, 360):,.2f}\")\n    print(f\"Month 1 Outlay: ${sched[0].total_cash_outlay:,.2f} (Principal: ${sched[0].total_principal_paid:,.2f}, Unrecoverable: ${sched[0].unrecoverable_cost:,.2f})\")\n    print(f\"Effective Payoff Horizon: Month {payoff_month} (Year {payoff_month/12:.1f})\")\n    print(f\"Total Cumulative Interest: ${sched[-1].cumulative_interest:,.2f}\")\n    print(f\"Year 30 Home Market Value: ${sched[-1].home_market_value:,.2f}\")\n    print(f\"Year 30 Gross Home Equity: ${sched[-1].home_equity:,.2f}\")\n"
+}
+</script>
+
   <script>
     // --- State Variables ---
     let purchasePrice = 1500000;
@@ -974,8 +1042,10 @@
     let outlayChartInstance = null;
     let equityChartInstance = null;
     let currentDocId = "homeownership_cashflow.md";
+    let pyRunScenario = null;
 
     // --- DOM Elements ---
+    const engineStatusBadge = document.getElementById('engineStatusBadge');
     const tabBtns = document.querySelectorAll('.tab-btn');
     const modelTab = document.getElementById('modelTab');
     const docsTab = document.getElementById('docsTab');
@@ -1000,6 +1070,8 @@
     const defaultOverpaySlider = document.getElementById('defaultOverpaySlider');
     const defaultOverpayNum = document.getElementById('defaultOverpayNum');
     const overpayGrid = document.getElementById('overpayGrid');
+    const overpayRangeLabel = document.getElementById('overpayRangeLabel');
+    const resetOverpayBtn = document.getElementById('resetOverpayBtn');
 
     // Inputs: Appreciation & Taxes
     const appreciationSlider = document.getElementById('appreciationSlider');
@@ -1065,31 +1137,48 @@
     tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     returnToModelBtn.addEventListener('click', () => switchTab('modelTab'));
 
-    // --- Overpayment Grid Generation (Years 1 to 10) ---
+    // --- Overpayment Grid Generation (Years 1 to loanYears) ---
+    function updateOverpayPlaceholders() {
+      const defaultFormatted = formatCurrency(defaultAnnualOverpay);
+      overpayGrid.querySelectorAll('.year-overpay-input').forEach(inp => {
+        inp.placeholder = defaultFormatted;
+      });
+    }
+
     function initOverpayGrid() {
+      overpayRangeLabel.textContent = `Years 1–${loanYears}`;
       overpayGrid.innerHTML = '';
-      for (let y = 1; y <= 10; y++) {
+      const defaultFormatted = formatCurrency(defaultAnnualOverpay);
+      for (let y = 1; y <= loanYears; y++) {
+        const hasCustom = customOverpayments[y] !== undefined;
         const item = document.createElement('div');
         item.className = 'year-overpay-item';
         item.innerHTML = `
-          <span>Year ${y} Extra</span>
-          <input type="text" class="year-overpay-input" data-year="${y}" value="${customOverpayments[y] ? formatCurrency(customOverpayments[y]) : '$0'}">
+          <span>Year ${y}</span>
+          <input type="text" class="year-overpay-input" data-year="${y}" placeholder="${defaultFormatted}" value="${hasCustom ? formatCurrency(customOverpayments[y]) : ''}">
         `;
         const inp = item.querySelector('input');
         inp.addEventListener('change', () => {
-          const val = parseFormattedNumber(inp.value);
-          if (val > 0) {
+          const raw = inp.value.trim();
+          if (raw === '') {
+            delete customOverpayments[y];
+            inp.value = '';
+          } else {
+            const val = parseFormattedNumber(raw);
             customOverpayments[y] = val;
             inp.value = formatCurrency(val);
-          } else {
-            delete customOverpayments[y];
-            inp.value = '$0';
           }
           recalculate();
         });
         overpayGrid.appendChild(item);
       }
     }
+
+    resetOverpayBtn.addEventListener('click', () => {
+      customOverpayments = {};
+      initOverpayGrid();
+      recalculate();
+    });
 
     // --- Two-Way Input Syncing ---
     // Purchase Price
@@ -1160,6 +1249,7 @@
       loanYears = years;
       termYearsNum.value = years;
       termBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.years, 10) === years));
+      initOverpayGrid();
       recalculate();
     }
     termBtns.forEach(btn => btn.addEventListener('click', () => setTermYears(parseInt(btn.dataset.years, 10))));
@@ -1172,12 +1262,14 @@
     defaultOverpaySlider.addEventListener('input', () => {
       defaultAnnualOverpay = parseFloat(defaultOverpaySlider.value);
       defaultOverpayNum.value = new Intl.NumberFormat('en-US').format(defaultAnnualOverpay);
+      updateOverpayPlaceholders();
       recalculate();
     });
     defaultOverpayNum.addEventListener('change', () => {
       defaultAnnualOverpay = parseFormattedNumber(defaultOverpayNum.value);
       defaultOverpayNum.value = new Intl.NumberFormat('en-US').format(defaultAnnualOverpay);
       defaultOverpaySlider.value = Math.min(defaultOverpaySlider.max, defaultAnnualOverpay);
+      updateOverpayPlaceholders();
       recalculate();
     });
 
@@ -1212,136 +1304,140 @@
     maintPctNum.addEventListener('change', () => { maintenancePct = Math.max(0, parseFloat(maintPctNum.value) || 0) / 100.0; recalculate(); });
     pmiRateNum.addEventListener('change', () => { pmiRate = Math.max(0, parseFloat(pmiRateNum.value) || 0) / 100.0; recalculate(); });
 
-    // --- Mathematical Calculations (Strictly 1:1 with rent_vs_buy.py) ---
-    function simulateOwnership() {
-      const totalMonths = loanYears * 12;
-      const principal = purchasePrice * (1.0 - downPct);
-      const r = annualRate / 12.0;
+    // --- Embedded Python Model Execution via Pyodide ---
+    function getEmbeddedPythonModel() {
+      try {
+        const el = document.getElementById('python-model');
+        return el ? JSON.parse(el.textContent) : null;
+      } catch (e) {
+        return null;
+      }
+    }
 
-      // Contractual payment
-      const factor = Math.pow(1 + r, totalMonths);
-      const contractualM = (r === 0 || principal <= 0) ? principal / totalMonths : (principal * r * factor) / (factor - 1.0);
-
-      const pmiThreshold = 0.80 * purchasePrice;
-      const monthlyPmiPremium = (downPct < 0.20) ? (pmiRate * principal / 12.0) : 0.0;
-
-      let balance = principal;
-      let cumInterest = 0;
-      let cumPrincipal = 0;
-      let cumOutlay = 0;
-      let cumUnrecoverable = 0;
-      let payoffMonth = totalMonths;
-
-      const monthly = [];
-
-      for (let k = 1; k <= totalMonths; k++) {
-        const yearIdx = Math.floor((k - 1) / 12);
-        const yearNum = yearIdx + 1;
-
-        // Extra principal allocation
-        const annualExtra = (customOverpayments[yearNum] !== undefined) ? customOverpayments[yearNum] : defaultAnnualOverpay;
-        let x_k = annualExtra / 12.0;
-
-        let interest_k = 0;
-        let sched_principal = 0;
-        let total_principal_k = 0;
-        let actual_contractual_m = 0;
-
-        if (balance > 0) {
-          interest_k = balance * r;
-          sched_principal = contractualM - interest_k;
-          total_principal_k = sched_principal + x_k;
-          actual_contractual_m = contractualM;
-
-          if (total_principal_k >= balance) {
-            total_principal_k = balance;
-            actual_contractual_m = interest_k + Math.max(0, balance - x_k);
-            x_k = Math.min(x_k, balance);
-            sched_principal = total_principal_k - x_k;
-            balance = 0;
-            if (payoffMonth === totalMonths) payoffMonth = k;
-          } else {
-            balance -= total_principal_k;
-          }
-        }
-
-        // PMI
-        const pmi_k = (balance > pmiThreshold && downPct < 0.20) ? monthlyPmiPremium : 0.0;
-
-        // Prop 13 Tax
-        const assessed_v = purchasePrice * Math.pow(1.02, yearIdx);
-        const prop_tax_k = (assessed_v * propTaxRate) / 12.0;
-
-        // Market Value & Equity
-        const home_value_k = purchasePrice * Math.pow(1.0 + appreciationRate, k / 12.0);
-        const equity_k = home_value_k - balance;
-
-        // Friction
-        const insurance_k = (annualInsurance * Math.pow(1.0 + insInflation, yearIdx)) / 12.0;
-        const hoa_k = monthlyHoa * Math.pow(1.0 + hoaInflation, yearIdx);
-        const maintenance_k = (home_value_k * maintenancePct) / 12.0;
-
-        const outlay_k = actual_contractual_m + x_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k;
-        const unrecoverable_k = interest_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k;
-
-        cumInterest += interest_k;
-        cumPrincipal += total_principal_k;
-        cumOutlay += outlay_k;
-        cumUnrecoverable += unrecoverable_k;
-
-        monthly.push({
-          month: k,
-          year: yearNum,
-          contractual_m: actual_contractual_m,
-          extra_principal: x_k,
-          interest: interest_k,
-          principal: total_principal_k,
-          balance: balance,
-          pmi: pmi_k,
-          tax: prop_tax_k,
-          insurance: insurance_k,
-          hoa: hoa_k,
-          maintenance: maintenance_k,
-          outlay: outlay_k,
-          unrecoverable: unrecoverable_k,
-          home_value: home_value_k,
-          assessed_value: assessed_v,
-          equity: equity_k
-        });
+    async function initPyodideEngine() {
+      const pyModel = getEmbeddedPythonModel();
+      if (!pyModel || !pyModel.source) {
+        engineStatusBadge.textContent = "Missing embedded rent_vs_buy.py (run python3 build.py)";
+        engineStatusBadge.classList.add('error');
+        return;
+      }
+      if (typeof loadPyodide === 'undefined') {
+        engineStatusBadge.textContent = "Pyodide CDN unavailable (check internet)";
+        engineStatusBadge.classList.add('error');
+        return;
       }
 
-      // Aggregate annual
-      const annual = [];
-      for (let y = 0; y < loanYears; y++) {
-        const slice = monthly.slice(y * 12, (y + 1) * 12);
-        if (slice.length === 0) continue;
-        annual.push({
-          year: y + 1,
-          outlay: slice.reduce((s, m) => s + m.outlay, 0),
-          principal: slice.reduce((s, m) => s + m.principal, 0),
-          interest: slice.reduce((s, m) => s + m.interest, 0),
-          extra: slice.reduce((s, m) => s + m.extra_principal, 0),
-          pmi: slice.reduce((s, m) => s + m.pmi, 0),
-          tax: slice.reduce((s, m) => s + m.tax, 0),
-          ops: slice.reduce((s, m) => s + m.insurance + m.hoa + m.maintenance, 0),
-          ending_balance: slice[slice.length - 1].balance,
-          ending_value: slice[slice.length - 1].home_value,
-          ending_assessed: slice[slice.length - 1].assessed_value,
-          ending_equity: slice[slice.length - 1].equity
+      try {
+        engineStatusBadge.textContent = "Initializing Python (Pyodide)...";
+        const pyodide = await loadPyodide({
+          indexURL: "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/"
         });
-      }
+        pyodide.FS.writeFile("rent_vs_buy.py", pyModel.source);
 
-      return {
-        principal,
-        contractualM,
-        payoffMonth,
-        totalInterest: cumInterest,
-        totalPrincipal: cumPrincipal,
-        totalOutlay: cumOutlay,
-        totalUnrecoverable: cumUnrecoverable,
-        monthly,
-        annual
+        pyodide.runPython(`
+import json
+import rent_vs_buy
+
+def _run_scenario_json(payload_json: str) -> str:
+    cfg = json.loads(payload_json)
+    overpayments = {int(k): float(v) for k, v in cfg["annual_overpayments"].items()}
+    inputs = rent_vs_buy.OwnershipInputs(
+        purchase_price=float(cfg["purchase_price"]),
+        down_payment_pct=float(cfg["down_payment_pct"]),
+        closing_costs_pct=float(cfg["closing_costs_pct"]),
+        annual_rate=float(cfg["annual_rate"]),
+        term_years=int(cfg["term_years"]),
+        home_appreciation_rate=float(cfg["home_appreciation_rate"]),
+        property_tax_rate=float(cfg["property_tax_rate"]),
+        annual_insurance=float(cfg["annual_insurance"]),
+        insurance_inflation_rate=float(cfg["insurance_inflation_rate"]),
+        monthly_hoa=float(cfg["monthly_hoa"]),
+        hoa_inflation_rate=float(cfg["hoa_inflation_rate"]),
+        maintenance_pct=float(cfg["maintenance_pct"]),
+        pmi_rate=float(cfg["pmi_rate"]),
+        annual_overpayments=overpayments,
+    )
+    schedule = rent_vs_buy.generate_ownership_schedule(inputs)
+    annual = rent_vs_buy.aggregate_annual_schedule(schedule)
+
+    principal = rent_vs_buy.calculate_loan_principal(inputs.purchase_price, inputs.down_payment_pct)
+    closing_dollar = rent_vs_buy.calculate_closing_costs(inputs.purchase_price, inputs.closing_costs_pct)
+    initial_cash = rent_vs_buy.calculate_initial_cash_outlay(
+        inputs.purchase_price, inputs.down_payment_pct, inputs.closing_costs_pct
+    )
+    total_months = inputs.term_years * 12
+    contractual_m = rent_vs_buy.calculate_monthly_payment(principal, inputs.annual_rate, total_months)
+    payoff_month = next((m.month for m in schedule if m.remaining_balance == 0.0), total_months)
+    baseline_total_interest = max(0.0, contractual_m * total_months - principal)
+    total_interest = schedule[-1].cumulative_interest if schedule else 0.0
+    m1 = schedule[0] if schedule else None
+
+    return json.dumps({
+        "principal": principal,
+        "closing_dollar": closing_dollar,
+        "initial_cash": initial_cash,
+        "contractual_m": contractual_m,
+        "payoff_month": payoff_month,
+        "total_interest": total_interest,
+        "interest_saved": max(0.0, baseline_total_interest - total_interest),
+        "month1": {
+            "outlay": m1.total_cash_outlay,
+            "principal": m1.total_principal_paid,
+            "unrecoverable": m1.unrecoverable_cost,
+        } if m1 else None,
+        "annual": [
+            {
+                "year": a.year,
+                "outlay": a.total_cash_outlay,
+                "principal": a.total_principal_paid,
+                "scheduled_principal": a.scheduled_principal,
+                "extra": a.extra_principal,
+                "interest": a.interest_payment,
+                "pmi": a.pmi,
+                "tax": a.property_tax,
+                "ops": a.insurance + a.hoa + a.maintenance,
+                "ending_balance": a.ending_balance,
+                "ending_value": a.ending_home_value,
+                "ending_assessed": a.ending_assessed_value,
+                "ending_equity": a.ending_home_equity,
+            }
+            for a in annual
+        ],
+    })
+`);
+        pyRunScenario = pyodide.globals.get("_run_scenario_json");
+        engineStatusBadge.textContent = "Python Ready (rent_vs_buy.py)";
+        engineStatusBadge.classList.add('ready');
+        recalculate();
+      } catch (err) {
+        console.error("Failed to initialize Pyodide:", err);
+        engineStatusBadge.textContent = "Python Engine Error (see console)";
+        engineStatusBadge.classList.add('error');
+      }
+    }
+
+    function runPythonSimulation() {
+      const annualOverpayments = {};
+      for (let y = 1; y <= loanYears; y++) {
+        annualOverpayments[y] = (customOverpayments[y] !== undefined) ? customOverpayments[y] : defaultAnnualOverpay;
+      }
+      const payload = {
+        purchase_price: purchasePrice,
+        down_payment_pct: downPct,
+        closing_costs_pct: closingPct,
+        annual_rate: annualRate,
+        term_years: loanYears,
+        home_appreciation_rate: appreciationRate,
+        property_tax_rate: propTaxRate,
+        annual_insurance: annualInsurance,
+        insurance_inflation_rate: insInflation,
+        monthly_hoa: monthlyHoa,
+        hoa_inflation_rate: hoaInflation,
+        maintenance_pct: maintenancePct,
+        pmi_rate: pmiRate,
+        annual_overpayments: annualOverpayments,
       };
+      return JSON.parse(pyRunScenario(JSON.stringify(payload)));
     }
 
     // --- Render KaTeX Inline Formulas ---
@@ -1379,7 +1475,7 @@
     function recalculate() {
       renderInlineMath();
 
-      // Update basic acquisition text
+      // Update basic acquisition text immediately (even before Pyodide finishes loading)
       const principal = purchasePrice * (1.0 - downPct);
       const closingDollar = purchasePrice * closingPct;
       const initialCash = (purchasePrice * downPct) + closingDollar;
@@ -1397,30 +1493,26 @@
         pmiStatusText.style.color = "var(--pmi)";
       }
 
-      const sim = simulateOwnership();
+      if (!pyRunScenario) return;
+
+      const sim = runPythonSimulation();
 
       // Update KPI
-      kpiInitialCash.textContent = formatCurrency(initialCash);
-      kpiInitialCashSub.textContent = `Down: ${formatCurrency(purchasePrice * downPct)} + Closing: ${formatCurrency(closingDollar)}`;
+      kpiInitialCash.textContent = formatCurrency(sim.initial_cash);
+      kpiInitialCashSub.textContent = `Down: ${formatCurrency(purchasePrice * downPct)} + Closing: ${formatCurrency(sim.closing_dollar)}`;
 
-      if (sim.monthly.length > 0) {
-        const m1 = sim.monthly[0];
-        kpiMonth1Outlay.textContent = formatCurrency(m1.outlay);
-        kpiMonth1Split.textContent = `Equity: ${formatCurrency(m1.principal)} / Friction: ${formatCurrency(m1.unrecoverable)}`;
+      if (sim.month1) {
+        kpiMonth1Outlay.textContent = formatCurrency(sim.month1.outlay);
+        kpiMonth1Split.textContent = `Equity: ${formatCurrency(sim.month1.principal)} / Friction: ${formatCurrency(sim.month1.unrecoverable)}`;
       }
 
       const totalMonths = loanYears * 12;
-      const payoffYrs = (sim.payoffMonth / 12).toFixed(1);
+      const payoffYrs = (sim.payoff_month / 12).toFixed(1);
       kpiPayoffHorizon.textContent = `Year ${payoffYrs}`;
 
-      if (sim.payoffMonth < totalMonths) {
-        const savedMonths = totalMonths - sim.payoffMonth;
-        // Estimate interest saved relative to baseline
-        const baseFactor = Math.pow(1 + (annualRate/12.0), totalMonths);
-        const baseM = (principal * (annualRate/12.0) * baseFactor) / (baseFactor - 1.0);
-        const baseTotalInterest = (baseM * totalMonths) - principal;
-        const interestSaved = Math.max(0, baseTotalInterest - sim.totalInterest);
-        kpiPayoffSub.textContent = `${savedMonths} mo early! Saved ~${formatCurrency(interestSaved)} interest`;
+      if (sim.payoff_month < totalMonths) {
+        const savedMonths = totalMonths - sim.payoff_month;
+        kpiPayoffSub.textContent = `${savedMonths} mo early! Saved ~${formatCurrency(sim.interest_saved)} interest`;
         kpiPayoffSub.style.color = "var(--extra-principal)";
       } else {
         kpiPayoffSub.textContent = `${totalMonths} standard monthly payments`;
@@ -1439,7 +1531,7 @@
     // --- Chart 1: Outlay Composition Stack ---
     function renderOutlayChart(annual) {
       const labels = annual.map(a => `Yr ${a.year}`);
-      const principalData = annual.map(a => a.principal - a.extra);
+      const principalData = annual.map(a => a.scheduled_principal);
       const extraData = annual.map(a => a.extra);
       const interestData = annual.map(a => a.interest);
       const pmiData = annual.map(a => a.pmi);
@@ -1507,8 +1599,8 @@
       if (equityChartInstance) {
         equityChartInstance.data.labels = labels;
         equityChartInstance.data.datasets[0].data = homeValues;
-        equityChartInstance.data.datasets[1].data = debts;
-        equityChartInstance.data.datasets[2].data = equities;
+        equityChartInstance.data.datasets[1].data = equities;
+        equityChartInstance.data.datasets[2].data = debts;
         equityChartInstance.data.datasets[3].data = assessedValues;
         equityChartInstance.update();
         return;
@@ -1611,10 +1703,11 @@
 
     function initDocsNav() {
       const catalog = getDocsCatalog();
+      const pyModel = getEmbeddedPythonModel();
       docNavList.innerHTML = '';
 
       const fileKeys = Object.keys(catalog);
-      if (fileKeys.length === 0) {
+      if (fileKeys.length === 0 && (!pyModel || !pyModel.source)) {
         docNavList.innerHTML = '<li style="color: var(--text-muted); font-size: 0.85rem;">No bundled docs found. Run python3 build.py.</li>';
         return;
       }
@@ -1631,10 +1724,55 @@
         });
         docNavList.appendChild(li);
       });
+
+      if (pyModel && pyModel.source) {
+        const divider = document.createElement('li');
+        divider.style.borderTop = '1px solid var(--card-border)';
+        divider.style.margin = '10px 0 8px 0';
+        divider.style.paddingTop = '8px';
+        divider.style.fontSize = '0.72rem';
+        divider.style.textTransform = 'uppercase';
+        divider.style.letterSpacing = '0.05em';
+        divider.style.color = 'var(--text-muted)';
+        divider.textContent = 'Live Simulation Engine';
+        docNavList.appendChild(divider);
+
+        const pyLi = document.createElement('li');
+        pyLi.className = `doc-nav-item ${currentDocId === 'rent_vs_buy.py' ? 'active' : ''}`;
+        pyLi.textContent = 'Python Source (rent_vs_buy.py)';
+        pyLi.addEventListener('click', () => {
+          document.querySelectorAll('.doc-nav-item').forEach(el => el.classList.remove('active'));
+          pyLi.classList.add('active');
+          loadDocument('rent_vs_buy.py');
+        });
+        docNavList.appendChild(pyLi);
+      }
     }
 
     async function loadDocument(filename) {
       currentDocId = filename;
+
+      if (filename === 'rent_vs_buy.py') {
+        const pyModel = getEmbeddedPythonModel();
+        docSourcePath.textContent = 'rent_vs_buy.py (executed live via Pyodide)';
+        markdownRenderArea.innerHTML = '';
+        if (!pyModel || !pyModel.source) {
+          markdownRenderArea.innerHTML = '<p style="color: #f87171;">Embedded rent_vs_buy.py not found. Run python3 build.py.</p>';
+          return;
+        }
+        const pre = document.createElement('pre');
+        pre.className = 'python-source-view';
+        const code = document.createElement('code');
+        code.className = 'language-python';
+        code.textContent = pyModel.source;
+        pre.appendChild(code);
+        markdownRenderArea.appendChild(pre);
+        if (typeof hljs !== 'undefined') {
+          hljs.highlightElement(code);
+        }
+        return;
+      }
+
       let markdownText = "";
       const sourcePath = `docs/explanations/${filename}`;
 
@@ -1672,13 +1810,18 @@
           throwOnError: false
         });
       }
+
+      if (typeof hljs !== 'undefined') {
+        markdownRenderArea.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+      }
     }
 
     // Startup
     window.addEventListener('DOMContentLoaded', () => {
       initOverpayGrid();
       initDocsNav();
-      setTimeout(recalculate, 60);
+      recalculate();
+      initPyodideEngine();
     });
   </script>
 </body>
