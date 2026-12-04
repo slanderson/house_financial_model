@@ -4,7 +4,7 @@ All formulas strictly correspond to the mathematical derivations in docs/explana
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class OwnershipInputs:
     closing_costs_pct: float = 0.02              # c_close: Upfront buyer closing costs as fraction of V_0
     annual_rate: float = 0.0675                  # r_a: Nominal annual mortgage note rate
     term_years: int = 30                         # Total contractual loan term in years
+    horizon_years: int = 50                      # Total analysis horizon in years (can exceed term_years)
     home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate
     property_tax_rate: float = 0.012             # tau: California ad valorem tax rate (county + local bonds)
     annual_insurance: float = 1_800.0            # Ins_0: Base Year-1 homeowners insurance premium
@@ -95,32 +96,73 @@ class RentInputs:
     investment_return_rate: float = 0.075        # R_m: Effective annual portfolio return (CAGR)
 
 
+@dataclass
+class TaxInputs:
+    """Taxpayer profile and 2026 statutory Federal & California tax assumptions."""
+    enabled: bool = True                         # Toggle ongoing tax deductions & dividend drag
+    filing_status: str = "mfj"                   # "mfj" (Married Filing Jointly) or "single"
+    annual_income: float = 500_000.0             # Y_0: Base Year-1 household gross income
+    tax_inflation_rate: float = 0.025            # pi: Annual CPI escalation for brackets & Std Deduction
+    dividend_yield: float = 0.015                # q: Annual qualified dividend yield carved out of R_m
+    extend_obbba_salt: bool = False              # If False, $40.4k SALT cap reverts to $10k in 2030 (Yr 5+)
+
+
+@dataclass(frozen=True)
+class AnnualTaxSummary:
+    """Annual Federal + California tax breakdown comparing Buyer vs. Renter."""
+    year: int
+    gross_income: float
+    salt_cap: float
+    ca_tax_rent: float
+    ca_tax_buy: float
+    fed_tax_rent: float
+    fed_tax_buy: float
+    total_tax_shield: float      # Total annual income tax saved by Buyer vs. Renter
+    dividend_tax_rate: float     # Combined Fed LTCG + NIIT + CA marginal rate on dividends
+    buyer_itemized_fed: float
+    renter_itemized_fed: float
+    buyer_itemized_ca: float
+
+
 @dataclass(frozen=True)
 class MonthlyComparisonState:
     """Monthly state comparing Buying vs. Renting + Investing the Difference."""
     month: int                   # k: Discrete month index (1 to n)
     year: int                    # y: Calendar year index (1 to term_years)
     ownership: MonthlyOwnershipState # Underlying buy-side state for month k
+    annual_tax: AnnualTaxSummary # Governing annual tax breakdown for calendar year y
     rent: float                  # Rent_k: Monthly rent paid on the renting path
-    monthly_delta: float         # Buy outlay - Rent (>0: renter saves/invests; <0: buyer invests)
+    tax_shield: float            # Monthly income tax savings credited to Buyer (TaxShield_y / 12)
+    after_tax_buy_outlay: float  # Buyer cash outlay net of monthly income tax shield
+    monthly_delta: float         # After-tax buy outlay - Rent (>0: renter invests; <0: buyer invests)
     renter_contribution: float   # Positive cash added to W_rent in month k
     buyer_contribution: float    # Positive cash added to W_buy in month k
+    renter_dividend_tax: float   # Dividend tax withheld from W_rent in month k
+    buyer_dividend_tax: float    # Dividend tax withheld from W_buy in month k
     renter_portfolio: float      # W_rent_k: Liquid investment portfolio on rent path
     buyer_side_portfolio: float  # W_buy_k: Side investment portfolio on buy path
-    buyer_net_worth: float       # NW_buy_k: Home equity + W_buy_k (pre-exit/pre-tax)
-    renter_net_worth: float      # NW_rent_k: W_rent_k (pre-exit/pre-tax)
+    renter_cost_basis: float     # Cost basis in W_rent_k (tracks contributions + taxed dividends)
+    buyer_side_cost_basis: float # Cost basis in W_buy_k
+    buyer_net_worth: float       # NW_buy_k: Home equity + W_buy_k (pre-exit)
+    renter_net_worth: float      # NW_rent_k: W_rent_k (pre-exit)
     buy_advantage: float         # NW_buy_k - NW_rent_k
     cumulative_rent: float       # Sum of Rent_j for j in 1..k
 
 
 @dataclass(frozen=True)
 class AnnualComparisonSummary:
-    """Annual summary of Rent vs. Buy cash flows and year-end pre-tax net worth."""
+    """Annual summary of Rent vs. Buy cash flows and year-end net worth."""
     year: int
     ownership: AnnualOwnershipSummary
+    tax: AnnualTaxSummary
     annual_rent: float
-    net_cash_gap: float          # Annual buy outlay - annual rent
+    after_tax_buy_outlay: float
+    net_cash_gap: float          # Annual after-tax buy outlay - annual rent
+    annual_dividend_tax_renter: float
+    annual_dividend_tax_buyer: float
     ending_buyer_side_portfolio: float
+    ending_renter_cost_basis: float
+    ending_buyer_side_cost_basis: float
     ending_buyer_net_worth: float
     ending_renter_net_worth: float
     ending_buy_advantage: float
@@ -235,6 +277,187 @@ def calculate_prop13_tax(
     return assessed_value * tax_rate
 
 
+# --- 2026 Statutory Tax Tables & Calculation Helpers ---
+
+_FED_STD_DED_2026 = {"single": 16_100.0, "mfj": 32_200.0}
+_CA_STD_DED_2026 = {"single": 5_900.0, "mfj": 11_800.0}
+_NIIT_THRESHOLD = {"single": 200_000.0, "mfj": 250_000.0}  # Unindexed nominal threshold
+
+_FED_ORD_BRACKETS_2026: Dict[str, List[Tuple[float, float]]] = {
+    "single": [
+        (12_400.0, 0.10), (50_400.0, 0.12), (105_700.0, 0.22), (201_775.0, 0.24),
+        (256_225.0, 0.32), (640_600.0, 0.35), (float("inf"), 0.37),
+    ],
+    "mfj": [
+        (24_800.0, 0.10), (100_800.0, 0.12), (211_400.0, 0.22), (403_550.0, 0.24),
+        (512_450.0, 0.32), (768_700.0, 0.35), (float("inf"), 0.37),
+    ],
+}
+
+_FED_LTCG_BRACKETS_2026: Dict[str, List[Tuple[float, float]]] = {
+    "single": [(49_450.0, 0.00), (545_500.0, 0.15), (float("inf"), 0.20)],
+    "mfj": [(98_900.0, 0.00), (613_700.0, 0.15), (float("inf"), 0.20)],
+}
+
+# CA 2026 base Schedule X/Y (1% to 12.3%); 1% Mental Health Services Tax over $1M is unindexed
+_CA_BASE_BRACKETS_2026: Dict[str, List[Tuple[float, float]]] = {
+    "single": [
+        (11_456.0, 0.01), (27_157.0, 0.02), (42_861.0, 0.04), (59_498.0, 0.06),
+        (75_197.0, 0.08), (384_109.0, 0.093), (460_927.0, 0.103), (768_213.0, 0.113),
+        (float("inf"), 0.123),
+    ],
+    "mfj": [
+        (22_912.0, 0.01), (54_314.0, 0.02), (85_722.0, 0.04), (118_996.0, 0.06),
+        (150_394.0, 0.08), (768_218.0, 0.093), (921_854.0, 0.103), (1_536_426.0, 0.113),
+        (float("inf"), 0.123),
+    ],
+}
+
+
+def _progressive_tax(
+    taxable_income: float, brackets: List[Tuple[float, float]], index_scale: float = 1.0
+) -> float:
+    """Computes progressive income tax over scaled bracket upper bounds."""
+    if taxable_income <= 0.0:
+        return 0.0
+    tax = 0.0
+    prev_limit = 0.0
+    for limit, rate in brackets:
+        scaled_limit = limit * index_scale if limit != float("inf") else float("inf")
+        if taxable_income <= prev_limit:
+            break
+        taxable_in_band = min(taxable_income, scaled_limit) - prev_limit
+        tax += taxable_in_band * rate
+        prev_limit = scaled_limit
+    return tax
+
+
+def _marginal_rate(
+    taxable_income: float, brackets: List[Tuple[float, float]], index_scale: float = 1.0
+) -> float:
+    """Returns the marginal tax rate applicable at the given taxable income."""
+    inc = max(0.0, taxable_income)
+    for limit, rate in brackets:
+        scaled_limit = limit * index_scale if limit != float("inf") else float("inf")
+        if inc <= scaled_limit:
+            return rate
+    return brackets[-1][1]
+
+
+def compute_california_income_tax(
+    taxable_income: float, filing_status: str, index_scale: float = 1.0
+) -> float:
+    """Computes 2026 California Form 540 income tax including unindexed 1% surcharge > $1M."""
+    base_tax = _progressive_tax(taxable_income, _CA_BASE_BRACKETS_2026[filing_status], index_scale)
+    surcharge = 0.01 * max(0.0, taxable_income - 1_000_000.0)
+    return base_tax + surcharge
+
+
+def california_marginal_rate(
+    taxable_income: float, filing_status: str, index_scale: float = 1.0
+) -> float:
+    """Returns combined California marginal rate (base bracket + 1% surcharge if > $1M)."""
+    base_rate = _marginal_rate(taxable_income, _CA_BASE_BRACKETS_2026[filing_status], index_scale)
+    surcharge_rate = 0.01 if taxable_income > 1_000_000.0 else 0.0
+    return base_rate + surcharge_rate
+
+
+def compute_salt_cap(year_idx: int, magi: float, extend_obbba_salt: bool = False) -> float:
+    """Computes Federal SALT deduction cap under 2026 OBBBA law (reverts to $10k in 2030 unless extended)."""
+    if year_idx >= 4 and not extend_obbba_salt:
+        return 10_000.0
+    obbba_scale = 1.01 ** year_idx
+    base_cap = 40_400.0 * obbba_scale
+    phaseout_start = 505_000.0 * obbba_scale
+    phased_cap = base_cap - 0.30 * max(0.0, magi - phaseout_start)
+    return max(10_000.0, phased_cap)
+
+
+def compute_annual_tax_summary(
+    year_num: int,
+    annual_interest: float,
+    avg_balance: float,
+    annual_pmi: float,
+    annual_property_tax: float,
+    tax_inputs: TaxInputs,
+) -> AnnualTaxSummary:
+    """Computes exact annual Federal + California tax liability difference between Buyer and Renter."""
+    status = "single" if tax_inputs.filing_status.lower() == "single" else "mfj"
+    year_idx = year_num - 1
+    cpi_scale = (1.0 + tax_inputs.tax_inflation_rate) ** year_idx
+    gross_income = tax_inputs.annual_income * cpi_scale
+
+    if not tax_inputs.enabled:
+        return AnnualTaxSummary(
+            year=year_num, gross_income=gross_income, salt_cap=0.0,
+            ca_tax_rent=0.0, ca_tax_buy=0.0, fed_tax_rent=0.0, fed_tax_buy=0.0,
+            total_tax_shield=0.0, dividend_tax_rate=0.0,
+            buyer_itemized_fed=0.0, renter_itemized_fed=0.0, buyer_itemized_ca=0.0,
+        )
+
+    # 1. California Form 540 (solved first because exact CA tax enters Federal SALT)
+    ca_std = _CA_STD_DED_2026[status] * cpi_scale
+    ca_mid_ratio = min(1.0, 1_000_000.0 / avg_balance) if avg_balance > 0.0 else 0.0
+    ca_mid = annual_interest * ca_mid_ratio
+    ca_buy_itemized = ca_mid + annual_property_tax
+
+    ca_ded_rent = ca_std
+    ca_ded_buy = max(ca_std, ca_buy_itemized)
+    ca_taxable_rent = max(0.0, gross_income - ca_ded_rent)
+    ca_taxable_buy = max(0.0, gross_income - ca_ded_buy)
+    ca_tax_rent = compute_california_income_tax(ca_taxable_rent, status, cpi_scale)
+    ca_tax_buy = compute_california_income_tax(ca_taxable_buy, status, cpi_scale)
+
+    # 2. Federal Form 1040 (uses actual CA taxes paid by each path)
+    fed_std = _FED_STD_DED_2026[status] * cpi_scale
+    fed_mid_ratio = min(1.0, 750_000.0 / avg_balance) if avg_balance > 0.0 else 0.0
+    fed_mid = annual_interest * fed_mid_ratio
+
+    # 2026 OBBBA PMI deductibility: phases out 10% per $1k above $100k AGI (0 at >= $110k)
+    if annual_pmi > 0.0 and gross_income < 110_000.0:
+        excess_thousands = max(0.0, gross_income - 100_000.0) / 1_000.0
+        pmi_phaseout_factor = max(0.0, 1.0 - 0.10 * excess_thousands)
+        deductible_pmi = annual_pmi * fed_mid_ratio * pmi_phaseout_factor
+    else:
+        deductible_pmi = 0.0
+
+    salt_cap = compute_salt_cap(year_idx, gross_income, tax_inputs.extend_obbba_salt)
+    salt_rent = min(ca_tax_rent, salt_cap)
+    salt_buy = min(ca_tax_buy + annual_property_tax, salt_cap)
+
+    fed_buy_itemized = fed_mid + deductible_pmi + salt_buy
+    fed_ded_rent = max(fed_std, salt_rent)
+    fed_ded_buy = max(fed_std, fed_buy_itemized)
+
+    fed_taxable_rent = max(0.0, gross_income - fed_ded_rent)
+    fed_taxable_buy = max(0.0, gross_income - fed_ded_buy)
+    fed_tax_rent = _progressive_tax(fed_taxable_rent, _FED_ORD_BRACKETS_2026[status], cpi_scale)
+    fed_tax_buy = _progressive_tax(fed_taxable_buy, _FED_ORD_BRACKETS_2026[status], cpi_scale)
+
+    total_shield = (fed_tax_rent - fed_tax_buy) + (ca_tax_rent - ca_tax_buy)
+
+    # 3. Marginal dividend tax rate (Fed LTCG + 3.8% NIIT + CA ordinary marginal rate)
+    fed_ltcg_rate = _marginal_rate(fed_taxable_rent, _FED_LTCG_BRACKETS_2026[status], cpi_scale)
+    niit_rate = 0.038 if gross_income > _NIIT_THRESHOLD[status] else 0.0
+    ca_marg = california_marginal_rate(ca_taxable_rent, status, cpi_scale)
+    div_tax_rate = fed_ltcg_rate + niit_rate + ca_marg
+
+    return AnnualTaxSummary(
+        year=year_num,
+        gross_income=gross_income,
+        salt_cap=salt_cap,
+        ca_tax_rent=ca_tax_rent,
+        ca_tax_buy=ca_tax_buy,
+        fed_tax_rent=fed_tax_rent,
+        fed_tax_buy=fed_tax_buy,
+        total_tax_shield=total_shield,
+        dividend_tax_rate=div_tax_rate,
+        buyer_itemized_fed=fed_buy_itemized,
+        renter_itemized_fed=salt_rent,
+        buyer_itemized_ca=ca_buy_itemized,
+    )
+
+
 # --- Discrete Schedule Simulation Engines ---
 
 def generate_amortization_schedule(
@@ -287,11 +510,12 @@ def generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershi
     Models overpayments, PMI termination, Prop 13 tax cap, operational friction,
     and leveraged home equity growth.
     """
-    total_months = inputs.term_years * 12
+    loan_months = inputs.term_years * 12
+    total_months = max(1, inputs.horizon_years * 12)
     v0 = inputs.purchase_price
     p = calculate_loan_principal(v0, inputs.down_payment_pct)
     r = monthly_rate(inputs.annual_rate)
-    contractual_m = calculate_monthly_payment(p, inputs.annual_rate, total_months)
+    contractual_m = calculate_monthly_payment(p, inputs.annual_rate, loan_months)
     
     pmi_threshold = inputs.pmi_dropoff_ltv * v0
     monthly_pmi_premium = (inputs.pmi_rate * p / 12.0) if (p > pmi_threshold + 1e-6) else 0.0
@@ -321,8 +545,8 @@ def generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershi
             total_principal_k = sched_principal + x_k
             actual_contractual_m = contractual_m
 
-            # Guard against overpaying past balance
-            if total_principal_k >= prior_balance:
+            # Guard against overpaying past balance or final loan-term month rounding dust
+            if k == loan_months or total_principal_k >= prior_balance:
                 total_principal_k = prior_balance
                 sched_principal = min(sched_principal, prior_balance)
                 x_k = prior_balance - sched_principal
@@ -428,17 +652,45 @@ def aggregate_annual_schedule(
 
 
 def generate_comparison_schedule(
-    buy_inputs: OwnershipInputs, rent_inputs: RentInputs
+    buy_inputs: OwnershipInputs,
+    rent_inputs: RentInputs,
+    tax_inputs: Optional[TaxInputs] = None,
 ) -> List[MonthlyComparisonState]:
-    """Generates month-by-month Buy vs. Rent comparison using bidirectional two-side-fund parity."""
+    """Generates month-by-month Buy vs. Rent comparison with ongoing taxes and dividend drag."""
     ownership_schedule = generate_ownership_schedule(buy_inputs)
+    eff_tax = tax_inputs if tax_inputs is not None else TaxInputs(enabled=False)
     r_m = effective_monthly_return(rent_inputs.investment_return_rate)
+    q_m = (eff_tax.dividend_yield / 12.0) if eff_tax.enabled else 0.0
+
+    # Pre-compute annual Federal + California tax summary per year
+    annual_taxes: Dict[int, AnnualTaxSummary] = {}
+    for idx in range(0, len(ownership_schedule), 12):
+        year_slice = ownership_schedule[idx : idx + 12]
+        if not year_slice:
+            continue
+        year_num = year_slice[0].year
+        active = [m for m in year_slice if m.interest_payment > 0.0 or m.total_principal_paid > 0.0]
+        avg_balance = (
+            sum(m.remaining_balance + 0.5 * m.total_principal_paid for m in active) / len(active)
+            if active
+            else 0.0
+        )
+        annual_taxes[year_num] = compute_annual_tax_summary(
+            year_num=year_num,
+            annual_interest=sum(m.interest_payment for m in year_slice),
+            avg_balance=avg_balance,
+            annual_pmi=sum(m.pmi for m in year_slice),
+            annual_property_tax=sum(m.property_tax for m in year_slice),
+            tax_inputs=eff_tax,
+        )
 
     # Day-0 capital: renter invests initial cash outlay (D + C_close); buyer starts side fund at 0
     w_rent = calculate_initial_cash_outlay(
         buy_inputs.purchase_price, buy_inputs.down_payment_pct, buy_inputs.closing_costs_pct
     )
+    renter_basis = w_rent
     w_buy = 0.0
+    buyer_basis = 0.0
     cum_rent = 0.0
 
     comparison: List[MonthlyComparisonState] = []
@@ -447,12 +699,23 @@ def generate_comparison_schedule(
         rent_k = rent_inputs.monthly_rent * ((1.0 + rent_inputs.rent_escalation_rate) ** year_idx)
         cum_rent += rent_k
 
-        delta_k = own_state.total_cash_outlay - rent_k
+        tax_yr = annual_taxes[own_state.year]
+        tax_shield_k = tax_yr.total_tax_shield / 12.0
+        after_tax_outlay_k = own_state.total_cash_outlay - tax_shield_k
+
+        delta_k = after_tax_outlay_k - rent_k
         renter_contrib = max(0.0, delta_k)
         buyer_contrib = max(0.0, -delta_k)
 
-        w_rent = w_rent * (1.0 + r_m) + renter_contrib
-        w_buy = w_buy * (1.0 + r_m) + buyer_contrib
+        renter_div = w_rent * q_m
+        renter_div_tax = renter_div * tax_yr.dividend_tax_rate
+        w_rent = w_rent * (1.0 + r_m) - renter_div_tax + renter_contrib
+        renter_basis += (renter_div - renter_div_tax) + renter_contrib
+
+        buyer_div = w_buy * q_m
+        buyer_div_tax = buyer_div * tax_yr.dividend_tax_rate
+        w_buy = w_buy * (1.0 + r_m) - buyer_div_tax + buyer_contrib
+        buyer_basis += (buyer_div - buyer_div_tax) + buyer_contrib
 
         nw_buy = own_state.home_equity + w_buy
         nw_rent = w_rent
@@ -462,12 +725,19 @@ def generate_comparison_schedule(
                 month=own_state.month,
                 year=own_state.year,
                 ownership=own_state,
+                annual_tax=tax_yr,
                 rent=rent_k,
+                tax_shield=tax_shield_k,
+                after_tax_buy_outlay=after_tax_outlay_k,
                 monthly_delta=delta_k,
                 renter_contribution=renter_contrib,
                 buyer_contribution=buyer_contrib,
+                renter_dividend_tax=renter_div_tax,
+                buyer_dividend_tax=buyer_div_tax,
                 renter_portfolio=w_rent,
                 buyer_side_portfolio=w_buy,
+                renter_cost_basis=renter_basis,
+                buyer_side_cost_basis=buyer_basis,
                 buyer_net_worth=nw_buy,
                 renter_net_worth=nw_rent,
                 buy_advantage=nw_buy - nw_rent,
@@ -490,13 +760,20 @@ def aggregate_comparison_annual_schedule(
         own_summary = _summarize_ownership_slice([m.ownership for m in year_slice])
         last_month = year_slice[-1]
         annual_rent = sum(m.rent for m in year_slice)
+        after_tax_outlay = sum(m.after_tax_buy_outlay for m in year_slice)
         annual.append(
             AnnualComparisonSummary(
                 year=last_month.year,
                 ownership=own_summary,
+                tax=last_month.annual_tax,
                 annual_rent=annual_rent,
-                net_cash_gap=own_summary.total_cash_outlay - annual_rent,
+                after_tax_buy_outlay=after_tax_outlay,
+                net_cash_gap=after_tax_outlay - annual_rent,
+                annual_dividend_tax_renter=sum(m.renter_dividend_tax for m in year_slice),
+                annual_dividend_tax_buyer=sum(m.buyer_dividend_tax for m in year_slice),
                 ending_buyer_side_portfolio=last_month.buyer_side_portfolio,
+                ending_renter_cost_basis=last_month.renter_cost_basis,
+                ending_buyer_side_cost_basis=last_month.buyer_side_cost_basis,
                 ending_buyer_net_worth=last_month.buyer_net_worth,
                 ending_renter_net_worth=last_month.renter_net_worth,
                 ending_buy_advantage=last_month.buy_advantage,
@@ -516,7 +793,7 @@ def find_breakeven_month(schedule: List[MonthlyComparisonState]) -> Optional[int
 
 
 if __name__ == "__main__":
-    # Self-test demonstrating Rent vs. Buy comparison with early overpayment
+    # Self-test demonstrating Rent vs. Buy comparison with 2026 Federal + CA tax rules
     sample_buy = OwnershipInputs(
         purchase_price=1_500_000.0,
         down_payment_pct=0.20,
@@ -535,16 +812,24 @@ if __name__ == "__main__":
         rent_escalation_rate=0.035,
         investment_return_rate=0.075,
     )
+    sample_tax = TaxInputs(
+        enabled=True,
+        filing_status="mfj",
+        annual_income=500_000.0,
+        tax_inflation_rate=0.025,
+        dividend_yield=0.015,
+    )
 
-    comp = generate_comparison_schedule(sample_buy, sample_rent)
+    comp = generate_comparison_schedule(sample_buy, sample_rent, sample_tax)
     payoff_month = next((m.month for m in comp if m.ownership.remaining_balance == 0.0), len(comp))
     breakeven_month = find_breakeven_month(comp)
 
     print(f"Purchase Price: ${sample_buy.purchase_price:,.2f}")
-    print(f"Initial Cash Outlay (W_rent_0): ${calculate_initial_cash_outlay(sample_buy.purchase_price, sample_buy.down_payment_pct, sample_buy.closing_costs_pct):,.2f}")
-    print(f"Month 1 Buy Outlay: ${comp[0].ownership.total_cash_outlay:,.2f} vs Rent: ${comp[0].rent:,.2f} (Delta: ${comp[0].monthly_delta:,.2f})")
+    print(f"Year 1 Income Tax Shield ($500k MFJ): ${comp[0].annual_tax.total_tax_shield:,.2f} (Fed: ${comp[0].annual_tax.fed_tax_rent - comp[0].annual_tax.fed_tax_buy:,.2f}, CA: ${comp[0].annual_tax.ca_tax_rent - comp[0].annual_tax.ca_tax_buy:,.2f})")
+    print(f"Year 1 Dividend Tax Rate: {comp[0].annual_tax.dividend_tax_rate * 100:.2f}%")
+    print(f"Month 1 After-Tax Buy Outlay: ${comp[0].after_tax_buy_outlay:,.2f} vs Rent: ${comp[0].rent:,.2f} (Delta: ${comp[0].monthly_delta:,.2f})")
     print(f"Effective Payoff Horizon: Month {payoff_month} (Year {payoff_month/12:.1f})")
     print(f"Net Worth Breakeven: {'Never' if breakeven_month is None else f'Month {breakeven_month} (Year {breakeven_month/12:.1f})'}")
-    print(f"Year 30 Buyer Net Worth (pre-tax/exit): ${comp[-1].buyer_net_worth:,.2f} (Home Equity: ${comp[-1].ownership.home_equity:,.2f} + Side Fund: ${comp[-1].buyer_side_portfolio:,.2f})")
-    print(f"Year 30 Renter Net Worth (pre-tax): ${comp[-1].renter_net_worth:,.2f}")
-    print(f"Year 30 Buy Advantage: ${comp[-1].buy_advantage:,.2f}")
+    print(f"Year {sample_buy.horizon_years} Buyer Net Worth (after ongoing taxes, pre-exit): ${comp[-1].buyer_net_worth:,.2f} (Home Equity: ${comp[-1].ownership.home_equity:,.2f} + Side Fund: ${comp[-1].buyer_side_portfolio:,.2f})")
+    print(f"Year {sample_buy.horizon_years} Renter Net Worth (after dividend drag, pre-exit): ${comp[-1].renter_net_worth:,.2f}")
+    print(f"Year {sample_buy.horizon_years} Buy Advantage: ${comp[-1].buy_advantage:,.2f}")
