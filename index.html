@@ -718,7 +718,61 @@
             </div>
           </div>
 
-          <!-- Card 2: Mortgage Overpayments (Prepayments) -->
+          <!-- Card 2: Rent & Opportunity Cost -->
+          <div class="card">
+            <h2>
+              <span>Rent &amp; Opportunity Cost</span>
+              <span class="section-tag" style="color: var(--insurance); border-color: rgba(192, 132, 252, 0.3); background: rgba(192, 132, 252, 0.1);">
+                Alternative Path
+              </span>
+            </h2>
+
+            <!-- Starting Monthly Rent -->
+            <div class="input-group">
+              <div class="input-label-row">
+                <span class="label-title">Monthly Rent (Rent₀)</span>
+                <div class="num-input-wrapper">
+                  <span class="num-input-prefix">$</span>
+                  <input type="text" id="rentNum" class="num-input has-prefix" value="4,500">
+                </div>
+              </div>
+              <input type="range" id="rentSlider" min="1500" max="12000" step="100" value="4500">
+            </div>
+
+            <!-- Rent Escalation & Market Return -->
+            <div class="two-col-inputs">
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Rent Growth (gᵣ)</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="rentEscalationNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="10" value="3.50">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <input type="range" id="rentEscalationSlider" min="0.0" max="8.0" step="0.25" value="3.50">
+              </div>
+
+              <div class="input-group">
+                <div class="input-label-row">
+                  <span class="label-title">Market Return (Rₘ)</span>
+                  <div class="num-input-wrapper">
+                    <input type="number" id="marketReturnNum" class="num-input has-suffix" style="width: 75px;" step="0.25" min="0" max="15" value="7.50">
+                    <span class="num-input-suffix">%</span>
+                  </div>
+                </div>
+                <input type="range" id="marketReturnSlider" min="2.0" max="12.0" step="0.25" value="7.50">
+              </div>
+            </div>
+
+            <div class="formula-callout">
+              <div class="math-nowrap" id="mathRentFormula"></div>
+              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                Day-0 cash (Down + Closing) and monthly savings deltas compound at Rₘ.
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Mortgage Overpayments (Prepayments) -->
           <div class="card">
             <h2>
               <span>Mortgage Overpayment</span>
@@ -890,44 +944,55 @@
           <!-- KPI Cards -->
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="kpi-label">Initial Cash at Close</div>
-              <div class="kpi-value" id="kpiInitialCash" style="color: var(--accent);">$330,000</div>
-              <div class="kpi-sub" id="kpiInitialCashSub">Down Payment + Closing Costs</div>
+              <div class="kpi-label">Month 1 Cash Gap (Δ₁)</div>
+              <div class="kpi-value" id="kpiCashGap" style="color: var(--insurance);">+$8,324/mo</div>
+              <div class="kpi-sub" id="kpiCashGapSub">Buy $12,824 vs Rent $4,500</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Month 1 Cash Outlay</div>
-              <div class="kpi-value" id="kpiMonth1Outlay">$10,824</div>
-              <div class="kpi-sub" id="kpiMonth1Split">Equity: $1,033 / Friction: $9,791</div>
+              <div class="kpi-label">Net Worth Breakeven</div>
+              <div class="kpi-value" id="kpiBreakeven" style="color: var(--principal);">--</div>
+              <div class="kpi-sub" id="kpiBreakevenSub">Mortgage Payoff: Year 30.0</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Payoff Horizon</div>
-              <div class="kpi-value" id="kpiPayoffHorizon" style="color: var(--principal);">Year 30.0</div>
-              <div class="kpi-sub" id="kpiPayoffSub">360 monthly payments</div>
+              <div class="kpi-label" id="kpiBuyerLabel">Yr 30 Buyer Wealth</div>
+              <div class="kpi-value" id="kpiBuyerWealth" style="color: var(--accent);">--</div>
+              <div class="kpi-sub" id="kpiBuyerWealthSub">Home Equity + Side Fund (pre-tax/exit)</div>
             </div>
 
             <div class="kpi-card">
-              <div class="kpi-label">Final Gross Equity</div>
-              <div class="kpi-value" id="kpiFinalEquity" style="color: var(--equity);">$5.62M</div>
-              <div class="kpi-sub" id="kpiFinalEquitySub">Home Value: $5.62M at Yr 30</div>
+              <div class="kpi-label" id="kpiRenterLabel">Yr 30 Renter Portfolio</div>
+              <div class="kpi-value" id="kpiRenterWealth" style="color: var(--insurance);">--</div>
+              <div class="kpi-sub" id="kpiRenterWealthSub">Spread (pre-tax/exit)</div>
             </div>
           </div>
 
-          <!-- Chart 1: Monthly Cash Outlay Stack Breakdown -->
+          <!-- Chart 1: Hero Buy vs. Rent Net Worth Trajectory -->
           <div class="card">
-            <h2>Annual Cash Outlay Stack (Equity vs. Unrecoverable Operating Costs)</h2>
+            <h2>Net Worth Trajectory: Buy vs. Rent (Pre-Tax &amp; Pre-Exit Friction)</h2>
+            <div class="chart-container">
+              <canvas id="netWorthChart"></canvas>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
+              Compares Buyer wealth (Home Equity + any Side Portfolio invested once Buy &lt; Rent) against Renter wealth (D + C_close + monthly savings compounded at Rₘ).
+            </div>
+          </div>
+
+          <!-- Chart 2: Monthly Cash Outlay Stack vs. Rent -->
+          <div class="card">
+            <h2>Annual Cash Flow Comparison: Buy Outlay Stack vs. Annual Rent</h2>
             <div class="chart-container">
               <canvas id="outlayChart"></canvas>
             </div>
             <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
-              Green/Emerald = Equity-building debt paydown. Red/Orange/Yellow/Purple/Blue = Unrecoverable costs (Interest, PMI, Taxes, HOA, Ops).
+              Dashed line = Annual Rent. Whenever stacked Buy costs sit above Rent, the Renter invests the gap; when below, the Buyer invests the surplus.
             </div>
           </div>
 
-          <!-- Chart 2: Asset Growth vs. Debt Balance vs. Net Equity -->
+          <!-- Chart 3: Asset Growth vs. Debt Balance vs. Net Equity -->
           <div class="card">
-            <h2>Balance Sheet Evolution (Home Value vs. Debt vs. Net Equity)</h2>
+            <h2>Home Balance Sheet Evolution (Market Value vs. Debt vs. Equity)</h2>
             <div class="chart-container">
               <canvas id="equityChart"></canvas>
             </div>
@@ -935,21 +1000,21 @@
 
           <!-- Annual Schedule Table -->
           <div class="card">
-            <h2>Annual Financial Trajectory Schedule</h2>
+            <h2>Annual Rent vs. Buy Financial Trajectory</h2>
             <div class="table-container">
               <table>
                 <thead>
                   <tr>
                     <th style="text-align: left;">Year</th>
-                    <th>Annual Outlay</th>
-                    <th>Principal Paid</th>
-                    <th>Interest Paid</th>
-                    <th>Extra Prepay</th>
-                    <th>Prop Tax</th>
-                    <th>HOA + Ins + Maint</th>
+                    <th>Buy Outlay</th>
+                    <th>Annual Rent</th>
+                    <th>Cash Gap (Δ)</th>
+                    <th>Equity Paydown</th>
+                    <th>Unrecov. Buy</th>
                     <th>Ending Debt</th>
-                    <th>Market Value</th>
-                    <th>Net Equity</th>
+                    <th>Buyer Wealth</th>
+                    <th>Renter Portfolio</th>
+                    <th>Buy &minus; Rent</th>
                   </tr>
                 </thead>
                 <tbody id="scheduleTableBody">
@@ -996,13 +1061,19 @@
     "title": "Expanded Homeownership Financial Model: Cash Flows, Friction & Equity",
     "filename": "homeownership_cashflow.md",
     "path": "docs/explanations/homeownership_cashflow.md",
-    "content": "# Expanded Homeownership Financial Model: Cash Flows, Friction & Equity\n\nThis document extends the discrete-time mortgage model to a complete homeownership cash-flow and balance-sheet framework. It details initial acquisition capital, discrete recurrence relations under arbitrary annual overpayments, California Proposition 13 property tax dynamics, Private Mortgage Insurance (PMI) termination, and home equity trajectories.\n\n---\n\n## 1. Acquisition Capital & Initial State\n\nLet the primary anchor of the transaction be the **Home Purchase Price** $V_0 \\in \\mathbb{R}^+$.\n\n### 1.1 Down Payment and Loan Principal\nThe buyer commits down payment capital $D \\in \\mathbb{R}^+$ defined either as a nominal dollar amount or as a fraction $d \\in (0, 1)$ of purchase price:\n\n$$D = d \\cdot V_0$$\n\nThe loan principal $P$ borrowed at period $k = 0$ is:\n\n$$P = V_0 - D = V_0 (1 - d)$$\n\nThe initial Loan-to-Value (LTV) ratio is:\n\n$$\\text{LTV}_0 = \\frac{P}{V_0} = 1 - d$$\n\n### 1.2 Upfront Purchase Closing Costs ($C_{\\text{close}}$)\nClosing costs (lender underwriting, title insurance, escrow fees, appraisal, recording fees, transfer taxes) are modeled as a percentage $c_{\\text{close}}$ of purchase price:\n\n$$C_{\\text{close}} = c_{\\text{close}} \\cdot V_0$$\n\nThe total liquid capital required to close the transaction on Day 0 is:\n\n$$\\text{Initial Cash Outlay} = D + C_{\\text{close}} = V_0 (d + c_{\\text{close}})$$\n\n---\n\n## 2. Dynamic Mortgage Recurrence with Overpayment\n\nLet $r_a$ be the annual note rate, $r = \\frac{r_a}{12}$ be the monthly interest rate, and $n$ be the contractual term in months (e.g., $n = 360$).\n\n### 2.1 Contractual Baseline Payment ($M$)\nThe required contractual monthly payment (Principal + Interest) is determined at origination and remains invariant to overpayments:\n\n$$M = P \\cdot \\frac{r (1 + r)^n}{(1 + r)^n - 1}$$\n\n### 2.2 Annual Overpayments Split Uniformly\nLet $X_y \\ge 0$ denote the total additional principal prepayment budgeted for year $y \\in \\mathbb{N}^+$. The monthly overpayment in month $k \\in \\{1, \\dots, n\\}$, where $y = \\lfloor (k - 1) / 12 \\rfloor + 1$, is:\n\n$$x_k = \\frac{X_y}{12}$$\n\n### 2.3 Governing Balance Recurrence\nBetween months $k - 1$ and $k$, interest is computed strictly on prior unpaid principal $B_{k-1}$. The total payment received is $M + x_k$, where $100\\%$ of $x_k$ accelerates debt amortization:\n\n$$\\begin{aligned}\nI_k &= r \\cdot B_{k-1} \\\\\np_k &= (M - I_k) + x_k \\\\\nB_k &= B_{k-1} - p_k = (1 + r) B_{k-1} - (M + x_k)\n\\end{aligned}$$\n\nwith initial condition $B_0 = P$.\n\n### 2.4 Terminal Boundary Condition & Early Payoff ($N_{\\text{payoff}}$)\nIf $x_k > 0$, the loan balance reaches zero prior to contractual month $n$. The effective loan termination month is:\n\n$$N_{\\text{payoff}} = \\min \\{ k \\in \\mathbb{N} \\mid B_k \\le 0 \\}$$\n\nFor all subsequent periods $k > N_{\\text{payoff}}$, debt service terminates:\n\n$$M_k = 0, \\quad x_k = 0, \\quad I_k = 0, \\quad p_k = 0, \\quad B_k = 0$$\n\nIn the boundary payoff month $k = N_{\\text{payoff}}$, the final payment is clamped to exact principal remaining plus accrued interest: $p_k = B_{k-1}$ and $I_k = r B_{k-1}$.\n\n---\n\n## 3. Private Mortgage Insurance (PMI)\n\nUnder the federal Homeowners Protection Act of 1998 (HPA), conventional mortgages with initial down payment $d < 0.20$ ($\\text{LTV}_0 > 0.80$) incur monthly PMI.\n\nLet $r_{\\text{pmi}}$ be the annual PMI premium rate (typically $0.3\\% \\le r_{\\text{pmi}} \\le 1.0\\%$). Monthly PMI is:\n\n$$\\text{PMI}_k = \\begin{cases}\n\\dfrac{r_{\\text{pmi}} \\cdot P}{12} & \\text{if } B_{k-1} > 0.80 \\cdot V_0 \\\\\n0 & \\text{if } B_{k-1} \\le 0.80 \\cdot V_0\n\\end{cases}$$\n\nPMI is a purely unrecoverable friction; it provides no equity or credit toward loan payoff.\n\n---\n\n## 4. Property Appreciation & California Proposition 13\n\n### 4.1 Market Value Trajectory ($V_k$)\nAssuming a continuous compound annual home price appreciation rate $g_v$:\n\n$$V_k = V_0 (1 + g_v)^{k / 12}$$\n\nAt annual discrete milestones $y \\in \\mathbb{N}$:\n\n$$V_y = V_0 (1 + g_v)^y$$\n\n### 4.2 California Proposition 13 Assessed Value ($A_y$)\nUnder Article XIII A of the California Constitution (Proposition 13):\n1. Assessed value at acquisition is set to purchase price: $A_0 = V_0$.\n2. Annual reassessments are legally capped at the California CPI or $2.0\\%$, whichever is lower:\n\n$$A_y = V_0 (1 + \\min(g_v, 0.02))^y \\approx V_0 (1 + 0.02)^y$$\n\n### 4.3 Property Tax Bill ($T_y$) & Decaying Effective Tax Rate\nWith effective ad valorem tax rate $\\tau$ (county $1.0\\%$ plus local bond assessments, typically $\\tau \\approx 1.15\\% - 1.25\\%$):\n\n$$T_y = \\tau \\cdot A_y = \\tau \\cdot V_0 (1 + 0.02)^y$$\n\nThe monthly property tax cash flow in month $k$ is $\\text{Tax}_k = \\frac{T_y}{12}$.\n\n#### Theorem: Effective Tax Rate Decay\nBecause market value $V_y$ typically compounds at $g_v > 2\\%$, the effective tax rate as a proportion of current fair market value strictly decays over time:\n\n$$\\tau_{\\text{effective}}(y) = \\frac{T_y}{V_y} = \\tau \\cdot \\left( \\frac{1.02}{1 + g_v} \\right)^y$$\n\n$$\\lim_{y \\to \\infty} \\tau_{\\text{effective}}(y) = 0 \\quad (\\text{for } g_v > 0.02)$$\n\n---\n\n## 5. Ongoing Operational Ownership Friction\n\nIn addition to debt service and property tax, ownership incurs recurring operational cash outflows:\n\n### 5.1 Homeowners Insurance ($\\text{Ins}_k$)\nStarting from base annual premium $\\text{Ins}_0$ inflating at annual rate $g_{\\text{ins}}$:\n\n$$\\text{Ins}_y = \\text{Ins}_0 (1 + g_{\\text{ins}})^y, \\quad \\text{Ins}_k = \\frac{\\text{Ins}_y}{12}$$\n\n### 5.2 HOA Dues ($\\text{HOA}_k$)\nFor townhome/condo communities, base monthly dues $\\text{HOA}_0$ escalate at annual rate $g_{\\text{hoa}}$:\n\n$$\\text{HOA}_y = \\text{HOA}_0 (1 + g_{\\text{hoa}})^y$$\n\n### 5.3 Maintenance & CapEx Reserve ($\\text{Maint}_k$)\nCapital expenditure and maintenance requirements are modeled as a percentage $m$ of current home market value per year:\n\n$$\\text{Maint}_y = m \\cdot V_y, \\quad \\text{Maint}_k = \\frac{m \\cdot V_y}{12}$$\n\n*(Note: For townhomes where the HOA covers exterior envelope, roof, and grounds, $m \\approx 0.5\\% - 0.75\\%$; for standalone single-family homes, $m \\approx 1.0\\% - 1.5\\%$.)*\n\n---\n\n## 6. Synthesis: Monthly Cash Flow & Equity Trajectories\n\n### 6.1 Total Monthly Cash Outlay\nThe total liquid cash required in month $k$ is:\n\n$$\\text{Outlay}_k = M_k + x_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.2 Cash Outlay Decomposition: Equity vs. Unrecoverable Friction\nEvery dollar spent in month $k$ partitions into two distinct categories:\n\n$$\\text{Outlay}_k = p_k + \\text{Friction}_k$$\n\n* **Wealth Accumulation (Debt Reduction):**\n  $$p_k = (M_k - I_k) + x_k$$\n\n* **Unrecoverable Ownership Friction:**\n  $$\\text{Friction}_k = I_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.3 Gross Home Equity Trajectory ($\\text{Equity}_k$)\nAt any discrete period $k$, the owner's net equity in the property is the spread between market value and outstanding debt:\n\n$$\\text{Equity}_k = V_k - B_k$$\n\nExpanding this reveals the dual compounding engine of leveraged real estate:\n\n$$\\text{Equity}_k = \\underbrace{V_0 (1 + g_v)^{k / 12}}_{\\text{Asset Appreciation}} - \\underbrace{B_k}_{\\text{Amortizing Debt}}$$\n"
+    "content": "# Expanded Homeownership Financial Model: Cash Flows, Friction & Equity\n\nThis document extends the discrete-time mortgage model to a complete homeownership cash-flow and balance-sheet framework. It details initial acquisition capital, discrete recurrence relations under arbitrary annual overpayments, California Proposition 13 property tax dynamics, Private Mortgage Insurance (PMI) termination, and home equity trajectories.\n\n---\n\n## 1. Acquisition Capital & Initial State\n\nLet the primary anchor of the transaction be the **Home Purchase Price** $V_0 \\in \\mathbb{R}^+$.\n\n### 1.1 Down Payment and Loan Principal\nThe buyer commits down payment capital $D \\in \\mathbb{R}^+$ defined either as a nominal dollar amount or as a fraction $d \\in (0, 1)$ of purchase price:\n\n$$D = d \\cdot V_0$$\n\nThe loan principal $P$ borrowed at period $k = 0$ is:\n\n$$P = V_0 - D = V_0 (1 - d)$$\n\nThe initial Loan-to-Value (LTV) ratio is:\n\n$$\\text{LTV}_0 = \\frac{P}{V_0} = 1 - d$$\n\n### 1.2 Upfront Purchase Closing Costs ($C_{\\text{close}}$)\nClosing costs (lender underwriting, title insurance, escrow fees, appraisal, recording fees, transfer taxes) are modeled as a percentage $c_{\\text{close}}$ of purchase price:\n\n$$C_{\\text{close}} = c_{\\text{close}} \\cdot V_0$$\n\nThe total liquid capital required to close the transaction on Day 0 is:\n\n$$\\text{Initial Cash Outlay} = D + C_{\\text{close}} = V_0 (d + c_{\\text{close}})$$\n\n---\n\n## 2. Dynamic Mortgage Recurrence with Overpayment\n\nLet $r_a$ be the annual note rate, $r = \\frac{r_a}{12}$ be the monthly interest rate, and $n$ be the contractual term in months (e.g., $n = 360$).\n\n### 2.1 Contractual Baseline Payment ($M$)\nThe required contractual monthly payment (Principal + Interest) is determined at origination and remains invariant to overpayments:\n\n$$M = P \\cdot \\frac{r (1 + r)^n}{(1 + r)^n - 1}$$\n\n### 2.2 Annual Overpayments Split Uniformly\nLet $X_y \\ge 0$ denote the total additional principal prepayment budgeted for year $y \\in \\mathbb{N}^+$. The monthly overpayment in month $k \\in \\{1, \\dots, n\\}$, where $y = \\lfloor (k - 1) / 12 \\rfloor + 1$, is:\n\n$$x_k = \\frac{X_y}{12}$$\n\n### 2.3 Governing Balance Recurrence\nBetween months $k - 1$ and $k$, interest is computed strictly on prior unpaid principal $B_{k-1}$. The total payment received is $M + x_k$, where $100\\%$ of $x_k$ accelerates debt amortization:\n\n$$\\begin{aligned}\nI_k &= r \\cdot B_{k-1} \\\\\np_k &= (M - I_k) + x_k \\\\\nB_k &= B_{k-1} - p_k = (1 + r) B_{k-1} - (M + x_k)\n\\end{aligned}$$\n\nwith initial condition $B_0 = P$.\n\n### 2.4 Terminal Boundary Condition & Early Payoff ($N_{\\text{payoff}}$)\nIf $x_k > 0$, the loan balance reaches zero prior to contractual month $n$. The effective loan termination month is:\n\n$$N_{\\text{payoff}} = \\min \\{ k \\in \\mathbb{N} \\mid B_k \\le 0 \\}$$\n\nFor all subsequent periods $k > N_{\\text{payoff}}$, debt service terminates:\n\n$$M_k = 0, \\quad x_k = 0, \\quad I_k = 0, \\quad p_k = 0, \\quad B_k = 0$$\n\nIn the boundary payoff month $k = N_{\\text{payoff}}$, the final payment is clamped to exact principal remaining plus accrued interest: $p_k = B_{k-1}$ and $I_k = r B_{k-1}$.\n\n---\n\n## 3. Private Mortgage Insurance (PMI)\n\nUnder the federal Homeowners Protection Act of 1998 (HPA), conventional mortgages with initial down payment $d < 0.20$ ($\\text{LTV}_0 > 0.80$) incur monthly PMI.\n\nLet $r_{\\text{pmi}}$ be the annual PMI premium rate (typically $0.3\\% \\le r_{\\text{pmi}} \\le 1.0\\%$). Monthly PMI is:\n\n$$\\text{PMI}_k = \\begin{cases}\n\\dfrac{r_{\\text{pmi}} \\cdot P}{12} & \\text{if } B_{k-1} > 0.80 \\cdot V_0 \\\\\n0 & \\text{if } B_{k-1} \\le 0.80 \\cdot V_0\n\\end{cases}$$\n\nPMI is a purely unrecoverable friction; it provides no equity or credit toward loan payoff.\n\n---\n\n## 4. Property Appreciation & California Proposition 13\n\n### 4.1 Market Value Trajectory ($V_k$)\nAssuming a continuous compound annual home price appreciation rate $g_v$:\n\n$$V_k = V_0 (1 + g_v)^{k / 12}$$\n\nAt annual discrete milestones $y \\in \\mathbb{N}$:\n\n$$V_y = V_0 (1 + g_v)^y$$\n\n### 4.2 California Proposition 13 Assessed Value ($A_y$)\nUnder Article XIII A of the California Constitution (Proposition 13):\n1. Assessed value at acquisition is set to purchase price: $A_0 = V_0$.\n2. Annual reassessments are legally capped at the California CPI or $2.0\\%$, whichever is lower:\n\n$$A_y = V_0 (1 + \\min(g_v, 0.02))^y \\approx V_0 (1 + 0.02)^y$$\n\n### 4.3 Property Tax Bill ($T_y$) & Decaying Effective Tax Rate\nWith effective ad valorem tax rate $\\tau$ (county $1.0\\%$ plus local bond assessments, typically $\\tau \\approx 1.15\\% - 1.25\\%$):\n\n$$T_y = \\tau \\cdot A_y = \\tau \\cdot V_0 (1 + 0.02)^y$$\n\nThe monthly property tax cash flow in month $k$ is $\\text{Tax}_k = \\frac{T_y}{12}$.\n\n#### Theorem: Effective Tax Rate Decay\nBecause market value $V_y$ typically compounds at $g_v > 2\\%$, the effective tax rate as a proportion of current fair market value strictly decays over time:\n\n$$\\tau_{\\text{effective}}(y) = \\frac{T_y}{V_y} = \\tau \\cdot \\left( \\frac{1.02}{1 + g_v} \\right)^y$$\n\n$$\\lim_{y \\to \\infty} \\tau_{\\text{effective}}(y) = 0 \\quad (\\text{for } g_v > 0.02)$$\n\n---\n\n## 5. Ongoing Operational Ownership Friction\n\nIn addition to debt service and property tax, ownership incurs recurring operational cash outflows:\n\n### 5.1 Homeowners Insurance ($\\text{Ins}_k$)\nStarting from base annual premium $\\text{Ins}_0$ inflating at annual rate $g_{\\text{ins}}$:\n\n$$\\text{Ins}_y = \\text{Ins}_0 (1 + g_{\\text{ins}})^y, \\quad \\text{Ins}_k = \\frac{\\text{Ins}_y}{12}$$\n\n### 5.2 HOA Dues ($\\text{HOA}_k$)\nFor townhome/condo communities, base monthly dues $\\text{HOA}_0$ escalate at annual rate $g_{\\text{hoa}}$:\n\n$$\\text{HOA}_y = \\text{HOA}_0 (1 + g_{\\text{hoa}})^y$$\n\n### 5.3 Maintenance & CapEx Reserve ($\\text{Maint}_k$)\nCapital expenditure and maintenance requirements are modeled as an annual percentage $m$ of current monthly home market value $V_k$:\n\n$$\\text{Maint}_k = \\frac{m \\cdot V_k}{12}$$\n\n*(Note: For townhomes where the HOA covers exterior envelope, roof, and grounds, $m \\approx 0.5\\% - 0.75\\%$; for standalone single-family homes, $m \\approx 1.0\\% - 1.5\\%$.)*\n\n---\n\n## 6. Synthesis: Monthly Cash Flow & Equity Trajectories\n\n### 6.1 Total Monthly Cash Outlay\nThe total liquid cash required in month $k$ is:\n\n$$\\text{Outlay}_k = M_k + x_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.2 Cash Outlay Decomposition: Equity vs. Unrecoverable Friction\nEvery dollar spent in month $k$ partitions into two distinct categories:\n\n$$\\text{Outlay}_k = p_k + \\text{Friction}_k$$\n\n* **Wealth Accumulation (Debt Reduction):**\n  $$p_k = (M_k - I_k) + x_k$$\n\n* **Unrecoverable Ownership Friction:**\n  $$\\text{Friction}_k = I_k + \\text{PMI}_k + \\text{Tax}_k + \\text{Ins}_k + \\text{HOA}_k + \\text{Maint}_k$$\n\n### 6.3 Gross Home Equity Trajectory ($\\text{Equity}_k$)\nAt any discrete period $k$, the owner's net equity in the property is the spread between market value and outstanding debt:\n\n$$\\text{Equity}_k = V_k - B_k$$\n\nExpanding this reveals the dual compounding engine of leveraged real estate:\n\n$$\\text{Equity}_k = \\underbrace{V_0 (1 + g_v)^{k / 12}}_{\\text{Asset Appreciation}} - \\underbrace{B_k}_{\\text{Amortizing Debt}}$$\n"
   },
   "mortgage_amortization.md": {
     "title": "Fixed-Rate Mortgage Amortization: Mathematical Derivation",
     "filename": "mortgage_amortization.md",
     "path": "docs/explanations/mortgage_amortization.md",
     "content": "# Fixed-Rate Mortgage Amortization: Mathematical Derivation\n\nThis document provides a rigorous derivation of the standard fixed-rate, fully amortizing mortgage loan model in discrete time.\n\n---\n\n## 1. Model Definitions & Assumptions\n\nLet time be indexed by discrete monthly intervals $k \\in \\{0, 1, 2, \\dots, n\\}$, where each period represents one calendar month.\n\n### Parameters\n* $P \\in \\mathbb{R}^+$: Initial loan principal borrowed at $k = 0$.\n* $r_a \\in \\mathbb{R}^+$: Nominal annual interest rate (the contract \"note rate\", e.g., $0.065$ for $6.5\\%$). Note that this is the contractual note rate used to compute interest, distinct from the Annual Percentage Rate (APR), which is a regulatory disclosure metric incorporating upfront financing fees.\n* $r = \\frac{r_a}{12}$: Effective monthly interest rate.\n* $n \\in \\mathbb{N}$: Total duration of the loan in months (e.g., $n = 360$ for a 30-year term).\n\n### Variables at Period $k$\n* $M$: Constant monthly total payment (Principal + Interest).\n* $B_k$: Outstanding principal balance remaining at the end of period $k$.\n* $I_k$: Interest portion of the payment in period $k$.\n* $p_k$: Principal reduction portion of the payment in period $k$.\n\n---\n\n## 2. Governing Difference Equation\n\nIn residential fixed-rate mortgages in the United States (such as conventional conforming loans governed by Fannie Mae and Freddie Mac), interest accrues discretely on a monthly basis rather than continuously. Under standard monthly accounting (the 30/360 or monthly accrual convention), each month incurs interest equal to the prior month's balance multiplied by the monthly rate $r$.\n\nBetween periods $k - 1$ and $k$, interest accrues on the outstanding balance at rate $r$, followed by the payment of constant cash flow $M$. The evolution of the loan balance is governed by a first-order linear difference equation:\n\n$$B_k = (1 + r) B_{k-1} - M, \\quad k \\in \\{1, 2, \\dots, n\\}$$\n\nwith the initial boundary condition:\n\n$$B_0 = P$$\n\n---\n\n## 3. Closed-Form Solution for Balance $B_k$ (Retrospective Formulation)\n\nExpanding the recurrence relation iteratively yields:\n\n$$B_k = P (1 + r)^k - M \\sum_{j=0}^{k-1} (1 + r)^j$$\n\nUsing the standard identity for a finite geometric series $\\sum_{j=0}^{m-1} x^j = \\frac{x^m - 1}{x - 1}$ with $x = 1 + r$:\n\n$$\\sum_{j=0}^{k-1} (1 + r)^j = \\frac{(1 + r)^k - 1}{r}$$\n\nSubstituting this identity gives the **retrospective balance formula** at any month $k$, which evaluates the balance looking backward from the initial principal $P$:\n\n$$B_k = P (1 + r)^k - M \\frac{(1 + r)^k - 1}{r}$$\n\n---\n\n## 4. Derivation of the Payment Formula ($M$)\n\nA fully amortizing loan enforces the terminal boundary condition that the balance is completely extinguished at month $n$:\n\n$$B_n = 0$$\n\nSetting $k = n$ in the balance equation:\n\n$$0 = P (1 + r)^n - M \\frac{(1 + r)^n - 1}{r}$$\n\nRearranging to isolate $M$:\n\n$$M \\frac{(1 + r)^n - 1}{r} = P (1 + r)^n$$\n\n$$M = P \\frac{r (1 + r)^n}{(1 + r)^n - 1}$$\n\nMultiplying the numerator and denominator by $(1 + r)^{-n}$ yields the equivalent discount-factor form:\n\n$$M = \\frac{P \\cdot r}{1 - (1 + r)^{-n}}$$\n\n---\n\n## 5. Payment Decomposition: Principal vs. Interest\n\nEach monthly payment $M$ is partitioned into interest and principal:\n\n$$M = I_k + p_k$$\n\n### 5.1 Interest Payment ($I_k$)\nInterest is calculated strictly on the prior period's ending balance:\n\n$$I_k = r \\cdot B_{k-1}$$\n\n### 5.2 Principal Repayment ($p_k$)\nThe portion reducing the debt balance is:\n\n$$p_k = M - I_k = M - r \\cdot B_{k-1}$$\n\n#### Theorem: Exponential Growth of Principal Repayment\nPrincipal repayments grow as a geometric progression over time with common ratio $(1 + r)$:\n\n$$p_k = p_1 (1 + r)^{k-1}$$\n\nwhere $p_1 = M - r P$.\n\n*Proof:*\n$$\\begin{aligned}\np_k - p_{k-1} &= (M - r B_{k-1}) - (M - r B_{k-2}) \\\\\n&= -r (B_{k-1} - B_{k-2}) \\\\\n&= -r (-p_{k-1}) \\\\\n&= r \\cdot p_{k-1}\n\\end{aligned}$$\nThus, $p_k = (1 + r) p_{k-1}$. By induction, $p_k = p_1 (1 + r)^{k-1}$. $\\blacksquare$\n\n---\n\n## 6. Prospective Balance Formulation (Equivalence Proof)\n\nThe balance $B_k$ can be evaluated from two perspectives that yield the exact same numerical value for all $k \\in \\{0, 1, \\dots, n\\}$:\n\n1. **Retrospective View (Looking Backward):** The accumulated value of the original loan minus the accumulated value of the payments made so far:\n   $$B_k = P (1 + r)^k - M \\frac{(1 + r)^k - 1}{r}$$\n\n2. **Prospective View (Looking Forward):** The discounted present value of the remaining $(n - k)$ annuity payments:\n   $$B_k = \\sum_{j=1}^{n-k} \\frac{M}{(1 + r)^j} = M \\frac{1 - (1 + r)^{-(n - k)}}{r}$$\n\n### Proof of Equivalence\nRecall from Section 4 that $P = M \\frac{1 - (1 + r)^{-n}}{r}$. Substituting this expression for $P$ into the retrospective formula:\n\n$$\\begin{aligned}\nB_k &= \\left[ M \\frac{1 - (1 + r)^{-n}}{r} \\right] (1 + r)^k - M \\frac{(1 + r)^k - 1}{r} \\\\\n&= \\frac{M}{r} \\left[ (1 + r)^k - (1 + r)^{-(n - k)} - (1 + r)^k + 1 \\right] \\\\\n&= \\frac{M}{r} \\left[ 1 - (1 + r)^{-(n - k)} \\right]\n\\end{aligned}$$\n\nThe two formulations are algebraically identical. The prospective formulation is often computationally advantageous as it avoids evaluating large powers $(1 + r)^k$ for long-dated horizons.\n\n---\n\n## 7. Limiting Behavior\n\nAs the monthly interest rate approaches zero ($r \\to 0$):\n\n$$\\lim_{r \\to 0} M = \\lim_{r \\to 0} P \\frac{r (1 + r)^n}{(1 + r)^n - 1} = \\frac{P}{n}$$\n\nA zero-interest loan simply divides principal equally across all $n$ periods.\n"
+  },
+  "rent_and_opportunity_cost.md": {
+    "title": "Rent vs. Buy Opportunity Cost: Invest the Difference",
+    "filename": "rent_and_opportunity_cost.md",
+    "path": "docs/explanations/rent_and_opportunity_cost.md",
+    "content": "# Rent vs. Buy Opportunity Cost: Invest the Difference\n\nThis document extends the homeownership cash-flow model to incorporate the competing financial path: **renting a comparable property and investing every dollar of initial and ongoing cash savings into a liquid market portfolio**.\n\n---\n\n## 1. Fundamental Principle: Equal Budget Constraint\n\nA valid wealth comparison between buying and renting requires enforcing an **equal out-of-pocket cash budget** across every period $k \\in \\{0, 1, \\dots, n\\}$. Both households earn the same income and allocate the exact same total dollars each month between housing and wealth accumulation.\n\n---\n\n## 2. Day-0 Capital Allocation ($k = 0$)\n\nAt closing ($k = 0$), the buyer deploys liquid capital equal to the down payment plus upfront closing costs:\n\n$$\\text{Cash}_0 = D + C_{\\text{close}} = V_0 (d + c_{\\text{close}})$$\n\nThe renter retains this exact capital and invests it immediately into a liquid portfolio $W_{\\text{rent}}$:\n\n$$W_{\\text{rent}, 0} = D + C_{\\text{close}}, \\qquad W_{\\text{buy}, 0} = 0$$\n\nNotice that immediately after closing on Day 0:\n* Buyer net worth is $V_0 - P = D$ (since $C_{\\text{close}}$ is sunk transaction friction).\n* Renter net worth is $D + C_{\\text{close}}$.\n\nThus, the buyer starts behind by $-C_{\\text{close}}$ and must overcome that initial transaction drag over time.\n\n---\n\n## 3. Monthly Rent Trajectory\n\nLet $\\text{Rent}_0$ be the starting monthly rent for a comparable property and $g_{\\text{rent}}$ be the annual rent escalation rate. Modeling standard 12-month lease renewals, where $y = \\lfloor (k - 1) / 12 \\rfloor$ is the zero-indexed year:\n\n$$\\text{Rent}_k = \\text{Rent}_0 (1 + g_{\\text{rent}})^y$$\n\nThe entire rent payment $\\text{Rent}_k$ is an unrecoverable consumption expense.\n\n---\n\n## 4. Effective Monthly Portfolio Return\n\nUnlike residential mortgage rates (which quote a nominal annual note rate $r_a$ divided linearly by 12), equity index portfolios are evaluated by their **effective annual compound total return (CAGR)**, denoted $R_m$.\n\nTo preserve exact annual compounding $(1 + r_m)^{12} = 1 + R_m$, the equivalent monthly portfolio return is:\n\n$$r_m = (1 + R_m)^{1/12} - 1$$\n\n---\n\n## 5. Bidirectional \"Two Side-Fund\" Cash-Flow Parity\n\nIn month $k$, define the housing cash-flow delta as:\n\n$$\\Delta_k = \\text{Outlay}_{\\text{buy}, k} - \\text{Rent}_k$$\n\nBoth households commit the larger housing outlay $\\max(\\text{Outlay}_{\\text{buy}, k}, \\text{Rent}_k)$ to housing + investing combined:\n\n1. **Buying costs more cash ($\\Delta_k > 0$, typical during active mortgage years):**\n   The renter invests the cash savings $\\Delta_k$ into $W_{\\text{rent}}$, while the buyer's side portfolio $W_{\\text{buy}}$ receives no new contribution:\n   $$W_{\\text{rent}, k} = (1 + r_m) W_{\\text{rent}, k-1} + \\Delta_k$$\n   $$W_{\\text{buy}, k} = (1 + r_m) W_{\\text{buy}, k-1}$$\n\n2. **Renting costs more cash ($\\Delta_k < 0$, e.g., after rent escalates or after mortgage payoff):**\n   The buyer invests the surplus $-\\Delta_k = \\text{Rent}_k - \\text{Outlay}_{\\text{buy}, k}$ into their own side portfolio $W_{\\text{buy}}$, while the renter adds nothing:\n   $$W_{\\text{rent}, k} = (1 + r_m) W_{\\text{rent}, k-1}$$\n   $$W_{\\text{buy}, k} = (1 + r_m) W_{\\text{buy}, k-1} + (-\\Delta_k)$$\n\n### Pre-Tax Algebraic Equivalence to Single-Account Withdrawals\nSubtracting the two recurrences yields the portfolio spread $S_k = W_{\\text{rent}, k} - W_{\\text{buy}, k}$:\n\n$$S_k = (1 + r_m) S_{k-1} + \\Delta_k$$\n\nThis spread is algebraically identical to maintaining a single renter account and withdrawing $|\\Delta_k|$ whenever $\\Delta_k < 0$. However, the two-account formulation guarantees $W_{\\text{rent}, k} \\ge 0$ and $W_{\\text{buy}, k} \\ge 0$ for all parameter choices (such as $0\\%$ down payment) and tracks clean, separate cost bases for future capital gains tax modeling.\n\n---\n\n## 6. Pre-Exit Net Worth & Breakeven Horizon\n\nAt the end of month $k$ (prior to selling costs and exit taxes), total wealth on each path is:\n\n$$\\text{NW}_{\\text{buy}, k} = \\underbrace{(V_k - B_k)}_{\\text{Home Equity}} + \\underbrace{W_{\\text{buy}, k}}_{\\text{Side Portfolio}}$$\n\n$$\\text{NW}_{\\text{rent}, k} = W_{\\text{rent}, k}$$\n\nThe **Buy Net Worth Advantage** at period $k$ is:\n\n$$\\text{Adv}_k = \\text{NW}_{\\text{buy}, k} - \\text{NW}_{\\text{rent}, k}$$\n\nThe **breakeven horizon** is the month (or year) in which buying overtakes renting ($\\text{Adv}_k \\ge 0$) and remains advantageous through the end of the evaluation window. *(Once selling friction and capital gains taxes are layered on in subsequent steps, this shifts from gross pre-exit wealth to net after-tax liquidation value.)*\n"
   }
 }
 </script>
@@ -1012,7 +1083,7 @@
 {
   "filename": "rent_vs_buy.py",
   "path": "rent_vs_buy.py",
-  "source": "\"\"\"Core mathematical modeling formulas for rent vs. buy financial decision analysis.\n\nAll formulas strictly correspond to the mathematical derivations in docs/explanations/.\n\"\"\"\n\nfrom dataclasses import dataclass, field\nfrom typing import Dict, List, Optional\n\n\n@dataclass(frozen=True)\nclass AmortizationMonth:\n    \"\"\"Represents the financial state of a mortgage at discrete month k.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    payment: float               # M: Total monthly payment (Principal + Interest)\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    principal_payment: float     # p_k: Equity-building debt reduction\n    remaining_balance: float     # B_k: Outstanding principal balance at month-end\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n\n\n@dataclass\nclass OwnershipInputs:\n    \"\"\"All input parameters for the expanded homeownership financial model.\"\"\"\n    purchase_price: float = 1_500_000.0          # V_0: Initial property purchase price\n    down_payment_pct: float = 0.20               # d: Down payment fraction (e.g. 0.20 = 20%)\n    closing_costs_pct: float = 0.02              # c_close: Upfront buyer closing costs as fraction of V_0\n    annual_rate: float = 0.0675                  # r_a: Nominal annual mortgage note rate\n    term_years: int = 30                         # Total contractual loan term in years\n    home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate\n    property_tax_rate: float = 0.012             # tau: California ad valorem tax rate (county + local bonds)\n    annual_insurance: float = 1_800.0            # Ins_0: Base Year-1 homeowners insurance premium\n    insurance_inflation_rate: float = 0.03       # g_ins: Annual inflation on insurance premiums\n    monthly_hoa: float = 450.0                   # HOA_0: Base Year-1 monthly HOA dues\n    hoa_inflation_rate: float = 0.035            # g_hoa: Annual escalation rate on HOA dues\n    maintenance_pct: float = 0.0075              # m: Annual maintenance & CapEx reserve as fraction of home value\n    pmi_rate: float = 0.0055                     # r_pmi: Annual PMI rate as fraction of initial loan (if d < 0.20)\n    pmi_dropoff_ltv: float = 0.80                # LTV threshold where PMI terminates (default 80% per HPA)\n    annual_overpayments: Dict[int, float] = field(default_factory=dict)  # Year y -> extra principal payment $X_y\n\n\n@dataclass(frozen=True)\nclass MonthlyOwnershipState:\n    \"\"\"Complete discrete monthly state of the homeownership balance sheet and cash flows.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    year: int                    # y: Calendar year index (1 to term_years)\n    contractual_payment: float   # M: Standard required P&I payment (0 if loan fully extinguished)\n    extra_principal: float       # x_k: Prepayment of principal in month k\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    scheduled_principal: float   # Principal portion from contractual payment\n    total_principal_paid: float  # p_k: Total debt reduction in month k\n    remaining_balance: float     # B_k: Outstanding loan debt balance at month-end\n    pmi: float                   # Monthly PMI premium (0 if LTV <= 80% or d >= 20%)\n    property_tax: float          # Monthly property tax under California Prop 13\n    insurance: float             # Monthly homeowners insurance\n    hoa: float                   # Monthly HOA dues\n    maintenance: float           # Monthly maintenance reserve\n    total_cash_outlay: float     # Total cash spent in month k (P&I + extra + taxes + ops)\n    unrecoverable_cost: float    # Unrecoverable friction in month k (Interest + PMI + taxes + ops)\n    home_market_value: float     # V_k: Fair market value of home\n    assessed_value: float        # A_k: Prop 13 assessed value (capped at 2%/yr)\n    home_equity: float           # Gross home equity: V_k - B_k\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n    cumulative_outlay: float     # Total cash outlay accumulated through month k\n    cumulative_unrecoverable: float # Total unrecoverable costs accumulated through month k\n\n\n@dataclass(frozen=True)\nclass AnnualOwnershipSummary:\n    \"\"\"Annual aggregation of monthly homeownership cash flows and year-end balance sheet.\"\"\"\n    year: int                    # y: Calendar year index (1 to term_years)\n    total_cash_outlay: float     # Sum of monthly outlays during year y\n    scheduled_principal: float   # Sum of scheduled contractual principal paid during year y\n    extra_principal: float       # Sum of extra principal prepayments during year y\n    total_principal_paid: float  # Total debt reduction during year y\n    interest_payment: float      # Sum of mortgage interest paid during year y\n    pmi: float                   # Sum of PMI paid during year y\n    property_tax: float          # Sum of property tax paid during year y\n    insurance: float             # Sum of homeowners insurance paid during year y\n    hoa: float                   # Sum of HOA dues paid during year y\n    maintenance: float           # Sum of maintenance reserves during year y\n    unrecoverable_cost: float    # Sum of unrecoverable ownership friction during year y\n    ending_balance: float        # Remaining mortgage debt at end of year y\n    ending_home_value: float     # Fair market value at end of year y\n    ending_assessed_value: float # Prop 13 assessed value at end of year y\n    ending_home_equity: float    # Gross home equity (V_k - B_k) at end of year y\n\n\n# --- Pure Mathematical Functions ---\n\ndef monthly_rate(annual_rate: float) -> float:\n    \"\"\"Calculates effective monthly interest rate from nominal annual note rate.\n    \n    Formula: r = r_a / 12\n    \"\"\"\n    return annual_rate / 12.0\n\n\ndef calculate_down_payment(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates nominal down payment dollars: D = d * V_0.\"\"\"\n    return purchase_price * down_payment_pct\n\n\ndef calculate_loan_principal(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates initial borrowed loan principal: P = V_0 * (1 - d).\"\"\"\n    return purchase_price * (1.0 - down_payment_pct)\n\n\ndef calculate_closing_costs(purchase_price: float, closing_costs_pct: float) -> float:\n    \"\"\"Calculates upfront buyer closing costs: C_close = c_close * V_0.\"\"\"\n    return purchase_price * closing_costs_pct\n\n\ndef calculate_initial_cash_outlay(\n    purchase_price: float, down_payment_pct: float, closing_costs_pct: float\n) -> float:\n    \"\"\"Calculates total liquid capital required on closing day: D + C_close.\"\"\"\n    return purchase_price * (down_payment_pct + closing_costs_pct)\n\n\ndef calculate_monthly_payment(principal: float, annual_rate: float, months: int = 360) -> float:\n    \"\"\"Calculates constant monthly mortgage payment (Principal + Interest).\n    \n    Formula:\n        M = P * [r * (1 + r)^n] / [(1 + r)^n - 1]\n    \n    In the limiting case where r -> 0:\n        M = P / n\n    \"\"\"\n    if principal <= 0 or months <= 0:\n        return 0.0\n    \n    r = monthly_rate(annual_rate)\n    if r == 0:\n        return principal / months\n    \n    factor = (1.0 + r) ** months\n    return principal * (r * factor) / (factor - 1.0)\n\n\ndef calculate_interest_payment(prior_balance: float, monthly_rate_val: float) -> float:\n    \"\"\"Calculates interest portion of payment at month k based on prior balance.\n    \n    Formula: I_k = r * B_{k-1}\n    \"\"\"\n    return prior_balance * monthly_rate_val\n\n\ndef calculate_principal_payment(monthly_pmt: float, interest_pmt: float) -> float:\n    \"\"\"Calculates principal reduction portion of payment at month k.\n    \n    Formula: p_k = M - I_k\n    \"\"\"\n    return monthly_pmt - interest_pmt\n\n\ndef calculate_remaining_balance(\n    monthly_pmt: float, monthly_rate_val: float, remaining_months: int\n) -> float:\n    \"\"\"Calculates remaining principal balance prospectively from remaining payments.\n    \n    Formula: B_k = M * [1 - (1 + r)^(-(n - k))] / r\n    \"\"\"\n    if remaining_months <= 0:\n        return 0.0\n    if monthly_rate_val == 0:\n        return monthly_pmt * remaining_months\n    \n    return monthly_pmt * (1.0 - (1.0 + monthly_rate_val) ** (-remaining_months)) / monthly_rate_val\n\n\ndef calculate_prop13_tax(initial_assessed_value: float, tax_rate: float, year_index: int) -> float:\n    \"\"\"Calculates California annual property tax under Proposition 13.\n    \n    Assessed value increases are legally capped at 2% per year:\n        A_y = V_0 * (1 + 0.02)^y\n        T_y = tau * A_y\n    \"\"\"\n    assessed_value = initial_assessed_value * (1.02 ** year_index)\n    return assessed_value * tax_rate\n\n\n# --- Discrete Schedule Simulation Engines ---\n\ndef generate_amortization_schedule(\n    principal: float, annual_rate: float, months: int = 360\n) -> List[AmortizationMonth]:\n    \"\"\"Generates the baseline month-by-month amortization schedule for 1..n.\"\"\"\n    if principal <= 0 or months <= 0:\n        return []\n    \n    m_payment = calculate_monthly_payment(principal, annual_rate, months)\n    r = monthly_rate(annual_rate)\n    \n    schedule: List[AmortizationMonth] = []\n    current_balance = principal\n    cum_interest = 0.0\n    cum_principal = 0.0\n    \n    for k in range(1, months + 1):\n        interest_k = calculate_interest_payment(current_balance, r)\n        principal_k = calculate_principal_payment(m_payment, interest_k)\n        \n        if k == months or principal_k > current_balance:\n            principal_k = current_balance\n            interest_k = m_payment - principal_k\n            current_balance = 0.0\n        else:\n            current_balance -= principal_k\n        \n        cum_interest += interest_k\n        cum_principal += principal_k\n        \n        schedule.append(\n            AmortizationMonth(\n                month=k,\n                payment=m_payment,\n                interest_payment=interest_k,\n                principal_payment=principal_k,\n                remaining_balance=current_balance,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n            )\n        )\n        \n    return schedule\n\n\ndef generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershipState]:\n    \"\"\"Generates the comprehensive month-by-month ownership cash flow and balance sheet schedule.\n    \n    Models overpayments, PMI termination, Prop 13 tax cap, operational friction,\n    and leveraged home equity growth.\n    \"\"\"\n    total_months = inputs.term_years * 12\n    v0 = inputs.purchase_price\n    p = calculate_loan_principal(v0, inputs.down_payment_pct)\n    r = monthly_rate(inputs.annual_rate)\n    contractual_m = calculate_monthly_payment(p, inputs.annual_rate, total_months)\n    \n    pmi_threshold = inputs.pmi_dropoff_ltv * v0\n    monthly_pmi_premium = (inputs.pmi_rate * p / 12.0) if inputs.down_payment_pct < 0.20 else 0.0\n\n    current_balance = p\n    cum_interest = 0.0\n    cum_principal = 0.0\n    cum_outlay = 0.0\n    cum_unrecoverable = 0.0\n\n    schedule: List[MonthlyOwnershipState] = []\n\n    for k in range(1, total_months + 1):\n        year_idx = (k - 1) // 12\n        year_num = year_idx + 1\n\n        # 1. Overpayment allocation\n        annual_overpay = inputs.annual_overpayments.get(year_num, 0.0)\n        x_k = annual_overpay / 12.0\n\n        # 2. Mortgage mechanics (if loan not yet extinguished)\n        if current_balance > 0.0:\n            interest_k = calculate_interest_payment(current_balance, r)\n            sched_principal = calculate_principal_payment(contractual_m, interest_k)\n            total_principal_k = sched_principal + x_k\n            actual_contractual_m = contractual_m\n\n            # Guard against overpaying past balance\n            if total_principal_k >= current_balance:\n                total_principal_k = current_balance\n                sched_principal = min(sched_principal, current_balance)\n                x_k = current_balance - sched_principal\n                actual_contractual_m = interest_k + sched_principal\n                current_balance = 0.0\n            else:\n                current_balance -= total_principal_k\n        else:\n            interest_k = 0.0\n            sched_principal = 0.0\n            x_k = 0.0\n            total_principal_k = 0.0\n            actual_contractual_m = 0.0\n\n        # 3. PMI check (based on prior balance relative to original purchase price)\n        pmi_k = monthly_pmi_premium if (current_balance > pmi_threshold and inputs.down_payment_pct < 0.20) else 0.0\n\n        # 4. Property Tax under Proposition 13 (assessed value capped at 2% annual growth)\n        assessed_v = v0 * (1.02 ** year_idx)\n        prop_tax_k = (assessed_v * inputs.property_tax_rate) / 12.0\n\n        # 5. Market Value & Equity\n        home_value_k = v0 * ((1.0 + inputs.home_appreciation_rate) ** (k / 12.0))\n        equity_k = home_value_k - current_balance\n\n        # 6. Operational Friction (Insurance, HOA, Maintenance)\n        insurance_k = (inputs.annual_insurance * ((1.0 + inputs.insurance_inflation_rate) ** year_idx)) / 12.0\n        hoa_k = inputs.monthly_hoa * ((1.0 + inputs.hoa_inflation_rate) ** year_idx)\n        maintenance_k = (home_value_k * inputs.maintenance_pct) / 12.0\n\n        # 7. Cash Flow Aggregates\n        outlay_k = actual_contractual_m + x_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n        unrecoverable_k = interest_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n\n        cum_interest += interest_k\n        cum_principal += total_principal_k\n        cum_outlay += outlay_k\n        cum_unrecoverable += unrecoverable_k\n\n        schedule.append(\n            MonthlyOwnershipState(\n                month=k,\n                year=year_num,\n                contractual_payment=actual_contractual_m,\n                extra_principal=x_k,\n                interest_payment=interest_k,\n                scheduled_principal=sched_principal,\n                total_principal_paid=total_principal_k,\n                remaining_balance=current_balance,\n                pmi=pmi_k,\n                property_tax=prop_tax_k,\n                insurance=insurance_k,\n                hoa=hoa_k,\n                maintenance=maintenance_k,\n                total_cash_outlay=outlay_k,\n                unrecoverable_cost=unrecoverable_k,\n                home_market_value=home_value_k,\n                assessed_value=assessed_v,\n                home_equity=equity_k,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n                cumulative_outlay=cum_outlay,\n                cumulative_unrecoverable=cum_unrecoverable,\n            )\n        )\n\n    return schedule\n\n\ndef aggregate_annual_schedule(\n    schedule: List[MonthlyOwnershipState],\n) -> List[AnnualOwnershipSummary]:\n    \"\"\"Aggregates a monthly ownership schedule into annual cash flows and year-end balances.\"\"\"\n    annual: List[AnnualOwnershipSummary] = []\n    for idx in range(0, len(schedule), 12):\n        year_slice = schedule[idx : idx + 12]\n        if not year_slice:\n            continue\n        last_month = year_slice[-1]\n        annual.append(\n            AnnualOwnershipSummary(\n                year=last_month.year,\n                total_cash_outlay=sum(m.total_cash_outlay for m in year_slice),\n                scheduled_principal=sum(m.scheduled_principal for m in year_slice),\n                extra_principal=sum(m.extra_principal for m in year_slice),\n                total_principal_paid=sum(m.total_principal_paid for m in year_slice),\n                interest_payment=sum(m.interest_payment for m in year_slice),\n                pmi=sum(m.pmi for m in year_slice),\n                property_tax=sum(m.property_tax for m in year_slice),\n                insurance=sum(m.insurance for m in year_slice),\n                hoa=sum(m.hoa for m in year_slice),\n                maintenance=sum(m.maintenance for m in year_slice),\n                unrecoverable_cost=sum(m.unrecoverable_cost for m in year_slice),\n                ending_balance=last_month.remaining_balance,\n                ending_home_value=last_month.home_market_value,\n                ending_assessed_value=last_month.assessed_value,\n                ending_home_equity=last_month.home_equity,\n            )\n        )\n    return annual\n\n\nif __name__ == \"__main__\":\n    # Self-test demonstrating expanded ownership model with overpayment in early years\n    sample_inputs = OwnershipInputs(\n        purchase_price=1_500_000.0,\n        down_payment_pct=0.20,\n        closing_costs_pct=0.02,\n        annual_rate=0.0675,\n        term_years=30,\n        home_appreciation_rate=0.045,\n        property_tax_rate=0.012,\n        annual_insurance=1_800.0,\n        monthly_hoa=450.0,\n        maintenance_pct=0.0075,\n        annual_overpayments={1: 24_000.0, 2: 24_000.0, 3: 24_000.0},  # $2k/mo extra in first 3 years\n    )\n\n    sched = generate_ownership_schedule(sample_inputs)\n    payoff_month = next((m.month for m in sched if m.remaining_balance == 0.0), len(sched))\n\n    print(f\"Purchase Price: ${sample_inputs.purchase_price:,.2f}\")\n    print(f\"Initial Cash Outlay: ${calculate_initial_cash_outlay(sample_inputs.purchase_price, sample_inputs.down_payment_pct, sample_inputs.closing_costs_pct):,.2f}\")\n    print(f\"Contractual P&I Payment (M): ${calculate_monthly_payment(1_200_000, 0.0675, 360):,.2f}\")\n    print(f\"Month 1 Outlay: ${sched[0].total_cash_outlay:,.2f} (Principal: ${sched[0].total_principal_paid:,.2f}, Unrecoverable: ${sched[0].unrecoverable_cost:,.2f})\")\n    print(f\"Effective Payoff Horizon: Month {payoff_month} (Year {payoff_month/12:.1f})\")\n    print(f\"Total Cumulative Interest: ${sched[-1].cumulative_interest:,.2f}\")\n    print(f\"Year 30 Home Market Value: ${sched[-1].home_market_value:,.2f}\")\n    print(f\"Year 30 Gross Home Equity: ${sched[-1].home_equity:,.2f}\")\n"
+  "source": "\"\"\"Core mathematical modeling formulas for rent vs. buy financial decision analysis.\n\nAll formulas strictly correspond to the mathematical derivations in docs/explanations/.\n\"\"\"\n\nfrom dataclasses import dataclass, field\nfrom typing import Dict, List, Optional\n\n\n@dataclass(frozen=True)\nclass AmortizationMonth:\n    \"\"\"Represents the financial state of a mortgage at discrete month k.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    payment: float               # M: Total monthly payment (Principal + Interest)\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    principal_payment: float     # p_k: Equity-building debt reduction\n    remaining_balance: float     # B_k: Outstanding principal balance at month-end\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n\n\n@dataclass\nclass OwnershipInputs:\n    \"\"\"All input parameters for the expanded homeownership financial model.\"\"\"\n    purchase_price: float = 1_500_000.0          # V_0: Initial property purchase price\n    down_payment_pct: float = 0.20               # d: Down payment fraction (e.g. 0.20 = 20%)\n    closing_costs_pct: float = 0.02              # c_close: Upfront buyer closing costs as fraction of V_0\n    annual_rate: float = 0.0675                  # r_a: Nominal annual mortgage note rate\n    term_years: int = 30                         # Total contractual loan term in years\n    home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate\n    property_tax_rate: float = 0.012             # tau: California ad valorem tax rate (county + local bonds)\n    annual_insurance: float = 1_800.0            # Ins_0: Base Year-1 homeowners insurance premium\n    insurance_inflation_rate: float = 0.03       # g_ins: Annual inflation on insurance premiums\n    monthly_hoa: float = 450.0                   # HOA_0: Base Year-1 monthly HOA dues\n    hoa_inflation_rate: float = 0.035            # g_hoa: Annual escalation rate on HOA dues\n    maintenance_pct: float = 0.0075              # m: Annual maintenance & CapEx reserve as fraction of home value\n    pmi_rate: float = 0.0055                     # r_pmi: Annual PMI rate as fraction of initial loan (if d < 0.20)\n    pmi_dropoff_ltv: float = 0.80                # LTV threshold where PMI terminates (default 80% per HPA)\n    annual_overpayments: Dict[int, float] = field(default_factory=dict)  # Year y -> extra principal payment $X_y\n\n\n@dataclass(frozen=True)\nclass MonthlyOwnershipState:\n    \"\"\"Complete discrete monthly state of the homeownership balance sheet and cash flows.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    year: int                    # y: Calendar year index (1 to term_years)\n    contractual_payment: float   # M: Standard required P&I payment (0 if loan fully extinguished)\n    extra_principal: float       # x_k: Prepayment of principal in month k\n    interest_payment: float      # I_k: Unrecoverable interest paid to lender\n    scheduled_principal: float   # Principal portion from contractual payment\n    total_principal_paid: float  # p_k: Total debt reduction in month k\n    remaining_balance: float     # B_k: Outstanding loan debt balance at month-end\n    pmi: float                   # Monthly PMI premium (0 if LTV <= 80% or d >= 20%)\n    property_tax: float          # Monthly property tax under California Prop 13\n    insurance: float             # Monthly homeowners insurance\n    hoa: float                   # Monthly HOA dues\n    maintenance: float           # Monthly maintenance reserve\n    total_cash_outlay: float     # Total cash spent in month k (P&I + extra + taxes + ops)\n    unrecoverable_cost: float    # Unrecoverable friction in month k (Interest + PMI + taxes + ops)\n    home_market_value: float     # V_k: Fair market value of home\n    assessed_value: float        # A_k: Prop 13 assessed value (capped at 2%/yr)\n    home_equity: float           # Gross home equity: V_k - B_k\n    cumulative_interest: float   # Sum of I_j for j in 1..k\n    cumulative_principal: float  # Sum of p_j for j in 1..k\n    cumulative_outlay: float     # Total cash outlay accumulated through month k\n    cumulative_unrecoverable: float # Total unrecoverable costs accumulated through month k\n\n\n@dataclass(frozen=True)\nclass AnnualOwnershipSummary:\n    \"\"\"Annual aggregation of monthly homeownership cash flows and year-end balance sheet.\"\"\"\n    year: int                    # y: Calendar year index (1 to term_years)\n    total_cash_outlay: float     # Sum of monthly outlays during year y\n    scheduled_principal: float   # Sum of scheduled contractual principal paid during year y\n    extra_principal: float       # Sum of extra principal prepayments during year y\n    total_principal_paid: float  # Total debt reduction during year y\n    interest_payment: float      # Sum of mortgage interest paid during year y\n    pmi: float                   # Sum of PMI paid during year y\n    property_tax: float          # Sum of property tax paid during year y\n    insurance: float             # Sum of homeowners insurance paid during year y\n    hoa: float                   # Sum of HOA dues paid during year y\n    maintenance: float           # Sum of maintenance reserves during year y\n    unrecoverable_cost: float    # Sum of unrecoverable ownership friction during year y\n    ending_balance: float        # Remaining mortgage debt at end of year y\n    ending_home_value: float     # Fair market value at end of year y\n    ending_assessed_value: float # Prop 13 assessed value at end of year y\n    ending_home_equity: float    # Gross home equity (V_k - B_k) at end of year y\n\n\n@dataclass\nclass RentInputs:\n    \"\"\"Input parameters for the competing rent and investment opportunity cost path.\"\"\"\n    monthly_rent: float = 4_500.0                # Rent_0: Base Year-1 monthly rent\n    rent_escalation_rate: float = 0.035          # g_rent: Annual lease renewal escalation rate\n    investment_return_rate: float = 0.075        # R_m: Effective annual portfolio return (CAGR)\n\n\n@dataclass(frozen=True)\nclass MonthlyComparisonState:\n    \"\"\"Monthly state comparing Buying vs. Renting + Investing the Difference.\"\"\"\n    month: int                   # k: Discrete month index (1 to n)\n    year: int                    # y: Calendar year index (1 to term_years)\n    ownership: MonthlyOwnershipState # Underlying buy-side state for month k\n    rent: float                  # Rent_k: Monthly rent paid on the renting path\n    monthly_delta: float         # Buy outlay - Rent (>0: renter saves/invests; <0: buyer invests)\n    renter_contribution: float   # Positive cash added to W_rent in month k\n    buyer_contribution: float    # Positive cash added to W_buy in month k\n    renter_portfolio: float      # W_rent_k: Liquid investment portfolio on rent path\n    buyer_side_portfolio: float  # W_buy_k: Side investment portfolio on buy path\n    buyer_net_worth: float       # NW_buy_k: Home equity + W_buy_k (pre-exit/pre-tax)\n    renter_net_worth: float      # NW_rent_k: W_rent_k (pre-exit/pre-tax)\n    buy_advantage: float         # NW_buy_k - NW_rent_k\n    cumulative_rent: float       # Sum of Rent_j for j in 1..k\n\n\n@dataclass(frozen=True)\nclass AnnualComparisonSummary:\n    \"\"\"Annual summary of Rent vs. Buy cash flows and year-end pre-tax net worth.\"\"\"\n    year: int\n    ownership: AnnualOwnershipSummary\n    annual_rent: float\n    net_cash_gap: float          # Annual buy outlay - annual rent\n    ending_buyer_side_portfolio: float\n    ending_buyer_net_worth: float\n    ending_renter_net_worth: float\n    ending_buy_advantage: float\n\n\n# --- Pure Mathematical Functions ---\n\ndef monthly_rate(annual_rate: float) -> float:\n    \"\"\"Calculates effective monthly interest rate from nominal annual note rate.\n    \n    Formula: r = r_a / 12\n    \"\"\"\n    return annual_rate / 12.0\n\n\ndef effective_monthly_return(annual_return_rate: float) -> float:\n    \"\"\"Converts an effective annual compound return (CAGR) to a monthly return rate.\n\n    Formula: r_m = (1 + R_m)^(1/12) - 1\n    \"\"\"\n    if annual_return_rate <= -1.0:\n        return -1.0\n    return (1.0 + annual_return_rate) ** (1.0 / 12.0) - 1.0\n\n\ndef calculate_down_payment(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates nominal down payment dollars: D = d * V_0.\"\"\"\n    return purchase_price * down_payment_pct\n\n\ndef calculate_loan_principal(purchase_price: float, down_payment_pct: float) -> float:\n    \"\"\"Calculates initial borrowed loan principal: P = V_0 * (1 - d).\"\"\"\n    return purchase_price * (1.0 - down_payment_pct)\n\n\ndef calculate_closing_costs(purchase_price: float, closing_costs_pct: float) -> float:\n    \"\"\"Calculates upfront buyer closing costs: C_close = c_close * V_0.\"\"\"\n    return purchase_price * closing_costs_pct\n\n\ndef calculate_initial_cash_outlay(\n    purchase_price: float, down_payment_pct: float, closing_costs_pct: float\n) -> float:\n    \"\"\"Calculates total liquid capital required on closing day: D + C_close.\"\"\"\n    return purchase_price * (down_payment_pct + closing_costs_pct)\n\n\ndef calculate_monthly_payment(principal: float, annual_rate: float, months: int = 360) -> float:\n    \"\"\"Calculates constant monthly mortgage payment (Principal + Interest).\n    \n    Formula:\n        M = P * [r * (1 + r)^n] / [(1 + r)^n - 1]\n    \n    In the limiting case where r -> 0:\n        M = P / n\n    \"\"\"\n    if principal <= 0 or months <= 0:\n        return 0.0\n    \n    r = monthly_rate(annual_rate)\n    if r == 0:\n        return principal / months\n    \n    factor = (1.0 + r) ** months\n    return principal * (r * factor) / (factor - 1.0)\n\n\ndef calculate_interest_payment(prior_balance: float, monthly_rate_val: float) -> float:\n    \"\"\"Calculates interest portion of payment at month k based on prior balance.\n    \n    Formula: I_k = r * B_{k-1}\n    \"\"\"\n    return prior_balance * monthly_rate_val\n\n\ndef calculate_principal_payment(monthly_pmt: float, interest_pmt: float) -> float:\n    \"\"\"Calculates principal reduction portion of payment at month k.\n    \n    Formula: p_k = M - I_k\n    \"\"\"\n    return monthly_pmt - interest_pmt\n\n\ndef calculate_remaining_balance(\n    monthly_pmt: float, monthly_rate_val: float, remaining_months: int\n) -> float:\n    \"\"\"Calculates remaining principal balance prospectively from remaining payments.\n    \n    Formula: B_k = M * [1 - (1 + r)^(-(n - k))] / r\n    \"\"\"\n    if remaining_months <= 0:\n        return 0.0\n    if monthly_rate_val == 0:\n        return monthly_pmt * remaining_months\n    \n    return monthly_pmt * (1.0 - (1.0 + monthly_rate_val) ** (-remaining_months)) / monthly_rate_val\n\n\ndef calculate_prop13_tax(\n    initial_assessed_value: float,\n    tax_rate: float,\n    year_index: int,\n    home_appreciation_rate: float = 0.02,\n) -> float:\n    \"\"\"Calculates California annual property tax under Proposition 13 / Prop 8.\n    \n    Assessed value growth is capped at min(g_v, 2%) per year:\n        A_y = V_0 * (1 + min(g_v, 0.02))^y\n        T_y = tau * A_y\n    \"\"\"\n    assessed_value = initial_assessed_value * ((1.0 + min(home_appreciation_rate, 0.02)) ** year_index)\n    return assessed_value * tax_rate\n\n\n# --- Discrete Schedule Simulation Engines ---\n\ndef generate_amortization_schedule(\n    principal: float, annual_rate: float, months: int = 360\n) -> List[AmortizationMonth]:\n    \"\"\"Generates the baseline month-by-month amortization schedule for 1..n.\"\"\"\n    if principal <= 0 or months <= 0:\n        return []\n    \n    m_payment = calculate_monthly_payment(principal, annual_rate, months)\n    r = monthly_rate(annual_rate)\n    \n    schedule: List[AmortizationMonth] = []\n    current_balance = principal\n    cum_interest = 0.0\n    cum_principal = 0.0\n    \n    for k in range(1, months + 1):\n        interest_k = calculate_interest_payment(current_balance, r)\n        principal_k = calculate_principal_payment(m_payment, interest_k)\n        \n        if k == months or principal_k > current_balance:\n            principal_k = current_balance\n            interest_k = m_payment - principal_k\n            current_balance = 0.0\n        else:\n            current_balance -= principal_k\n        \n        cum_interest += interest_k\n        cum_principal += principal_k\n        \n        schedule.append(\n            AmortizationMonth(\n                month=k,\n                payment=m_payment,\n                interest_payment=interest_k,\n                principal_payment=principal_k,\n                remaining_balance=current_balance,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n            )\n        )\n        \n    return schedule\n\n\ndef generate_ownership_schedule(inputs: OwnershipInputs) -> List[MonthlyOwnershipState]:\n    \"\"\"Generates the comprehensive month-by-month ownership cash flow and balance sheet schedule.\n    \n    Models overpayments, PMI termination, Prop 13 tax cap, operational friction,\n    and leveraged home equity growth.\n    \"\"\"\n    total_months = inputs.term_years * 12\n    v0 = inputs.purchase_price\n    p = calculate_loan_principal(v0, inputs.down_payment_pct)\n    r = monthly_rate(inputs.annual_rate)\n    contractual_m = calculate_monthly_payment(p, inputs.annual_rate, total_months)\n    \n    pmi_threshold = inputs.pmi_dropoff_ltv * v0\n    monthly_pmi_premium = (inputs.pmi_rate * p / 12.0) if (p > pmi_threshold + 1e-6) else 0.0\n    prop13_growth_rate = min(inputs.home_appreciation_rate, 0.02)\n\n    current_balance = p\n    cum_interest = 0.0\n    cum_principal = 0.0\n    cum_outlay = 0.0\n    cum_unrecoverable = 0.0\n\n    schedule: List[MonthlyOwnershipState] = []\n\n    for k in range(1, total_months + 1):\n        year_idx = (k - 1) // 12\n        year_num = year_idx + 1\n        prior_balance = current_balance\n\n        # 1. Overpayment allocation\n        annual_overpay = inputs.annual_overpayments.get(year_num, 0.0)\n        x_k = annual_overpay / 12.0\n\n        # 2. Mortgage mechanics (if loan not yet extinguished)\n        if prior_balance > 0.0:\n            interest_k = calculate_interest_payment(prior_balance, r)\n            sched_principal = calculate_principal_payment(contractual_m, interest_k)\n            total_principal_k = sched_principal + x_k\n            actual_contractual_m = contractual_m\n\n            # Guard against overpaying past balance\n            if total_principal_k >= prior_balance:\n                total_principal_k = prior_balance\n                sched_principal = min(sched_principal, prior_balance)\n                x_k = prior_balance - sched_principal\n                actual_contractual_m = interest_k + sched_principal\n                current_balance = 0.0\n            else:\n                current_balance = prior_balance - total_principal_k\n        else:\n            interest_k = 0.0\n            sched_principal = 0.0\n            x_k = 0.0\n            total_principal_k = 0.0\n            actual_contractual_m = 0.0\n\n        # 3. PMI check (strictly based on prior month balance B_{k-1} > 0.80 * V_0 per HPA)\n        pmi_k = monthly_pmi_premium if (prior_balance > pmi_threshold + 1e-6) else 0.0\n\n        # 4. Property Tax under Prop 13 / Prop 8 (assessed value capped at min(g_v, 2%) annual growth)\n        assessed_v = v0 * ((1.0 + prop13_growth_rate) ** year_idx)\n        prop_tax_k = (assessed_v * inputs.property_tax_rate) / 12.0\n\n        # 5. Market Value & Equity\n        home_value_k = v0 * ((1.0 + inputs.home_appreciation_rate) ** (k / 12.0))\n        equity_k = home_value_k - current_balance\n\n        # 6. Operational Friction (Insurance, HOA, Maintenance)\n        insurance_k = (inputs.annual_insurance * ((1.0 + inputs.insurance_inflation_rate) ** year_idx)) / 12.0\n        hoa_k = inputs.monthly_hoa * ((1.0 + inputs.hoa_inflation_rate) ** year_idx)\n        maintenance_k = (home_value_k * inputs.maintenance_pct) / 12.0\n\n        # 7. Cash Flow Aggregates\n        outlay_k = actual_contractual_m + x_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n        unrecoverable_k = interest_k + pmi_k + prop_tax_k + insurance_k + hoa_k + maintenance_k\n\n        cum_interest += interest_k\n        cum_principal += total_principal_k\n        cum_outlay += outlay_k\n        cum_unrecoverable += unrecoverable_k\n\n        schedule.append(\n            MonthlyOwnershipState(\n                month=k,\n                year=year_num,\n                contractual_payment=actual_contractual_m,\n                extra_principal=x_k,\n                interest_payment=interest_k,\n                scheduled_principal=sched_principal,\n                total_principal_paid=total_principal_k,\n                remaining_balance=current_balance,\n                pmi=pmi_k,\n                property_tax=prop_tax_k,\n                insurance=insurance_k,\n                hoa=hoa_k,\n                maintenance=maintenance_k,\n                total_cash_outlay=outlay_k,\n                unrecoverable_cost=unrecoverable_k,\n                home_market_value=home_value_k,\n                assessed_value=assessed_v,\n                home_equity=equity_k,\n                cumulative_interest=cum_interest,\n                cumulative_principal=cum_principal,\n                cumulative_outlay=cum_outlay,\n                cumulative_unrecoverable=cum_unrecoverable,\n            )\n        )\n\n    return schedule\n\n\ndef _summarize_ownership_slice(year_slice: List[MonthlyOwnershipState]) -> AnnualOwnershipSummary:\n    \"\"\"Reduces a 12-month ownership slice into an AnnualOwnershipSummary.\"\"\"\n    last_month = year_slice[-1]\n    return AnnualOwnershipSummary(\n        year=last_month.year,\n        total_cash_outlay=sum(m.total_cash_outlay for m in year_slice),\n        scheduled_principal=sum(m.scheduled_principal for m in year_slice),\n        extra_principal=sum(m.extra_principal for m in year_slice),\n        total_principal_paid=sum(m.total_principal_paid for m in year_slice),\n        interest_payment=sum(m.interest_payment for m in year_slice),\n        pmi=sum(m.pmi for m in year_slice),\n        property_tax=sum(m.property_tax for m in year_slice),\n        insurance=sum(m.insurance for m in year_slice),\n        hoa=sum(m.hoa for m in year_slice),\n        maintenance=sum(m.maintenance for m in year_slice),\n        unrecoverable_cost=sum(m.unrecoverable_cost for m in year_slice),\n        ending_balance=last_month.remaining_balance,\n        ending_home_value=last_month.home_market_value,\n        ending_assessed_value=last_month.assessed_value,\n        ending_home_equity=last_month.home_equity,\n    )\n\n\ndef aggregate_annual_schedule(\n    schedule: List[MonthlyOwnershipState],\n) -> List[AnnualOwnershipSummary]:\n    \"\"\"Aggregates a monthly ownership schedule into annual cash flows and year-end balances.\"\"\"\n    annual: List[AnnualOwnershipSummary] = []\n    for idx in range(0, len(schedule), 12):\n        year_slice = schedule[idx : idx + 12]\n        if year_slice:\n            annual.append(_summarize_ownership_slice(year_slice))\n    return annual\n\n\ndef generate_comparison_schedule(\n    buy_inputs: OwnershipInputs, rent_inputs: RentInputs\n) -> List[MonthlyComparisonState]:\n    \"\"\"Generates month-by-month Buy vs. Rent comparison using bidirectional two-side-fund parity.\"\"\"\n    ownership_schedule = generate_ownership_schedule(buy_inputs)\n    r_m = effective_monthly_return(rent_inputs.investment_return_rate)\n\n    # Day-0 capital: renter invests initial cash outlay (D + C_close); buyer starts side fund at 0\n    w_rent = calculate_initial_cash_outlay(\n        buy_inputs.purchase_price, buy_inputs.down_payment_pct, buy_inputs.closing_costs_pct\n    )\n    w_buy = 0.0\n    cum_rent = 0.0\n\n    comparison: List[MonthlyComparisonState] = []\n    for own_state in ownership_schedule:\n        year_idx = (own_state.month - 1) // 12\n        rent_k = rent_inputs.monthly_rent * ((1.0 + rent_inputs.rent_escalation_rate) ** year_idx)\n        cum_rent += rent_k\n\n        delta_k = own_state.total_cash_outlay - rent_k\n        renter_contrib = max(0.0, delta_k)\n        buyer_contrib = max(0.0, -delta_k)\n\n        w_rent = w_rent * (1.0 + r_m) + renter_contrib\n        w_buy = w_buy * (1.0 + r_m) + buyer_contrib\n\n        nw_buy = own_state.home_equity + w_buy\n        nw_rent = w_rent\n\n        comparison.append(\n            MonthlyComparisonState(\n                month=own_state.month,\n                year=own_state.year,\n                ownership=own_state,\n                rent=rent_k,\n                monthly_delta=delta_k,\n                renter_contribution=renter_contrib,\n                buyer_contribution=buyer_contrib,\n                renter_portfolio=w_rent,\n                buyer_side_portfolio=w_buy,\n                buyer_net_worth=nw_buy,\n                renter_net_worth=nw_rent,\n                buy_advantage=nw_buy - nw_rent,\n                cumulative_rent=cum_rent,\n            )\n        )\n\n    return comparison\n\n\ndef aggregate_comparison_annual_schedule(\n    schedule: List[MonthlyComparisonState],\n) -> List[AnnualComparisonSummary]:\n    \"\"\"Aggregates a monthly comparison schedule into annual cash flows and year-end wealth.\"\"\"\n    annual: List[AnnualComparisonSummary] = []\n    for idx in range(0, len(schedule), 12):\n        year_slice = schedule[idx : idx + 12]\n        if not year_slice:\n            continue\n        own_summary = _summarize_ownership_slice([m.ownership for m in year_slice])\n        last_month = year_slice[-1]\n        annual_rent = sum(m.rent for m in year_slice)\n        annual.append(\n            AnnualComparisonSummary(\n                year=last_month.year,\n                ownership=own_summary,\n                annual_rent=annual_rent,\n                net_cash_gap=own_summary.total_cash_outlay - annual_rent,\n                ending_buyer_side_portfolio=last_month.buyer_side_portfolio,\n                ending_buyer_net_worth=last_month.buyer_net_worth,\n                ending_renter_net_worth=last_month.renter_net_worth,\n                ending_buy_advantage=last_month.buy_advantage,\n            )\n        )\n    return annual\n\n\ndef find_breakeven_month(schedule: List[MonthlyComparisonState]) -> Optional[int]:\n    \"\"\"Returns the sustained breakeven month from which Buyer Net Worth leads through horizon end.\"\"\"\n    if not schedule or schedule[-1].buy_advantage < 0.0:\n        return None\n    for idx in range(len(schedule) - 1, -1, -1):\n        if schedule[idx].buy_advantage < 0.0:\n            return schedule[idx + 1].month\n    return schedule[0].month\n\n\nif __name__ == \"__main__\":\n    # Self-test demonstrating Rent vs. Buy comparison with early overpayment\n    sample_buy = OwnershipInputs(\n        purchase_price=1_500_000.0,\n        down_payment_pct=0.20,\n        closing_costs_pct=0.02,\n        annual_rate=0.0675,\n        term_years=30,\n        home_appreciation_rate=0.045,\n        property_tax_rate=0.012,\n        annual_insurance=1_800.0,\n        monthly_hoa=450.0,\n        maintenance_pct=0.0075,\n        annual_overpayments={1: 24_000.0, 2: 24_000.0, 3: 24_000.0},\n    )\n    sample_rent = RentInputs(\n        monthly_rent=4_500.0,\n        rent_escalation_rate=0.035,\n        investment_return_rate=0.075,\n    )\n\n    comp = generate_comparison_schedule(sample_buy, sample_rent)\n    payoff_month = next((m.month for m in comp if m.ownership.remaining_balance == 0.0), len(comp))\n    breakeven_month = find_breakeven_month(comp)\n\n    print(f\"Purchase Price: ${sample_buy.purchase_price:,.2f}\")\n    print(f\"Initial Cash Outlay (W_rent_0): ${calculate_initial_cash_outlay(sample_buy.purchase_price, sample_buy.down_payment_pct, sample_buy.closing_costs_pct):,.2f}\")\n    print(f\"Month 1 Buy Outlay: ${comp[0].ownership.total_cash_outlay:,.2f} vs Rent: ${comp[0].rent:,.2f} (Delta: ${comp[0].monthly_delta:,.2f})\")\n    print(f\"Effective Payoff Horizon: Month {payoff_month} (Year {payoff_month/12:.1f})\")\n    print(f\"Net Worth Breakeven: {'Never' if breakeven_month is None else f'Month {breakeven_month} (Year {breakeven_month/12:.1f})'}\")\n    print(f\"Year 30 Buyer Net Worth (pre-tax/exit): ${comp[-1].buyer_net_worth:,.2f} (Home Equity: ${comp[-1].ownership.home_equity:,.2f} + Side Fund: ${comp[-1].buyer_side_portfolio:,.2f})\")\n    print(f\"Year 30 Renter Net Worth (pre-tax): ${comp[-1].renter_net_worth:,.2f}\")\n    print(f\"Year 30 Buy Advantage: ${comp[-1].buy_advantage:,.2f}\")\n"
 }
 </script>
 
@@ -1039,9 +1110,14 @@
     let maintenancePct = 0.0075;
     let pmiRate = 0.0055;
 
+    let monthlyRent = 4500;
+    let rentEscalation = 0.035;
+    let marketReturn = 0.075;
+
+    let netWorthChartInstance = null;
     let outlayChartInstance = null;
     let equityChartInstance = null;
-    let currentDocId = "homeownership_cashflow.md";
+    let currentDocId = "rent_and_opportunity_cost.md";
     let pyRunScenario = null;
 
     // --- DOM Elements ---
@@ -1088,19 +1164,30 @@
     const pmiRateNum = document.getElementById('pmiRateNum');
     const pmiStatusText = document.getElementById('pmiStatusText');
 
+    // Inputs: Rent & Opportunity Cost
+    const rentSlider = document.getElementById('rentSlider');
+    const rentNum = document.getElementById('rentNum');
+    const rentEscalationSlider = document.getElementById('rentEscalationSlider');
+    const rentEscalationNum = document.getElementById('rentEscalationNum');
+    const marketReturnSlider = document.getElementById('marketReturnSlider');
+    const marketReturnNum = document.getElementById('marketReturnNum');
+
     // KPI Elements
-    const kpiInitialCash = document.getElementById('kpiInitialCash');
-    const kpiInitialCashSub = document.getElementById('kpiInitialCashSub');
-    const kpiMonth1Outlay = document.getElementById('kpiMonth1Outlay');
-    const kpiMonth1Split = document.getElementById('kpiMonth1Split');
-    const kpiPayoffHorizon = document.getElementById('kpiPayoffHorizon');
-    const kpiPayoffSub = document.getElementById('kpiPayoffSub');
-    const kpiFinalEquity = document.getElementById('kpiFinalEquity');
-    const kpiFinalEquitySub = document.getElementById('kpiFinalEquitySub');
+    const kpiCashGap = document.getElementById('kpiCashGap');
+    const kpiCashGapSub = document.getElementById('kpiCashGapSub');
+    const kpiBreakeven = document.getElementById('kpiBreakeven');
+    const kpiBreakevenSub = document.getElementById('kpiBreakevenSub');
+    const kpiBuyerLabel = document.getElementById('kpiBuyerLabel');
+    const kpiBuyerWealth = document.getElementById('kpiBuyerWealth');
+    const kpiBuyerWealthSub = document.getElementById('kpiBuyerWealthSub');
+    const kpiRenterLabel = document.getElementById('kpiRenterLabel');
+    const kpiRenterWealth = document.getElementById('kpiRenterWealth');
+    const kpiRenterWealthSub = document.getElementById('kpiRenterWealthSub');
     const scheduleTableBody = document.getElementById('scheduleTableBody');
 
     // Formula elements
     const mathFinancingFormula = document.getElementById('mathFinancingFormula');
+    const mathRentFormula = document.getElementById('mathRentFormula');
     const mathOverpayFormula = document.getElementById('mathOverpayFormula');
     const mathProp13Formula = document.getElementById('mathProp13Formula');
     const mathPmiFormula = document.getElementById('mathPmiFormula');
@@ -1228,7 +1315,8 @@
 
     // Closing Costs %
     closingPctNum.addEventListener('change', () => {
-      closingPct = Math.max(0, parseFloat(closingPctNum.value) || 0) / 100.0;
+      const val = parseFloat(closingPctNum.value);
+      closingPct = Math.max(0, Number.isNaN(val) ? 2.0 : val) / 100.0;
       recalculate();
     });
 
@@ -1239,8 +1327,10 @@
       recalculate();
     });
     rateNum.addEventListener('change', () => {
-      annualRate = Math.max(0.001, parseFloat(rateNum.value) || 6.75) / 100.0;
-      rateSlider.value = annualRate * 100;
+      const val = parseFloat(rateNum.value);
+      annualRate = Math.max(0, Number.isNaN(val) ? 6.75 : val) / 100.0;
+      rateNum.value = (annualRate * 100).toFixed(2);
+      rateSlider.value = Math.min(rateSlider.max, Math.max(rateSlider.min, annualRate * 100));
       recalculate();
     });
 
@@ -1280,8 +1370,9 @@
       recalculate();
     });
     appreciationNum.addEventListener('change', () => {
-      appreciationRate = (parseFloat(appreciationNum.value) || 4.5) / 100.0;
-      appreciationSlider.value = appreciationRate * 100;
+      const val = parseFloat(appreciationNum.value);
+      appreciationRate = (Number.isNaN(val) ? 4.5 : val) / 100.0;
+      appreciationSlider.value = Math.min(appreciationSlider.max, Math.max(appreciationSlider.min, appreciationRate * 100));
       recalculate();
     });
 
@@ -1291,8 +1382,9 @@
       recalculate();
     });
     propTaxRateNum.addEventListener('change', () => {
-      propTaxRate = (parseFloat(propTaxRateNum.value) || 1.2) / 100.0;
-      propTaxSlider.value = propTaxRate * 100;
+      const val = parseFloat(propTaxRateNum.value);
+      propTaxRate = Math.max(0, Number.isNaN(val) ? 1.2 : val) / 100.0;
+      propTaxSlider.value = Math.min(propTaxSlider.max, Math.max(propTaxSlider.min, propTaxRate * 100));
       recalculate();
     });
 
@@ -1303,6 +1395,41 @@
     insInflationNum.addEventListener('change', () => { insInflation = (parseFloat(insInflationNum.value) || 0) / 100.0; recalculate(); });
     maintPctNum.addEventListener('change', () => { maintenancePct = Math.max(0, parseFloat(maintPctNum.value) || 0) / 100.0; recalculate(); });
     pmiRateNum.addEventListener('change', () => { pmiRate = Math.max(0, parseFloat(pmiRateNum.value) || 0) / 100.0; recalculate(); });
+
+    // Rent & Opportunity Cost Inputs
+    rentSlider.addEventListener('input', () => {
+      monthlyRent = parseFloat(rentSlider.value);
+      rentNum.value = new Intl.NumberFormat('en-US').format(monthlyRent);
+      recalculate();
+    });
+    rentNum.addEventListener('change', () => {
+      monthlyRent = Math.max(0, parseFormattedNumber(rentNum.value));
+      rentNum.value = new Intl.NumberFormat('en-US').format(monthlyRent);
+      rentSlider.value = Math.min(rentSlider.max, Math.max(rentSlider.min, monthlyRent));
+      recalculate();
+    });
+
+    rentEscalationSlider.addEventListener('input', () => {
+      rentEscalation = parseFloat(rentEscalationSlider.value) / 100.0;
+      rentEscalationNum.value = (rentEscalation * 100).toFixed(2);
+      recalculate();
+    });
+    rentEscalationNum.addEventListener('change', () => {
+      rentEscalation = Math.max(0, parseFloat(rentEscalationNum.value) || 0) / 100.0;
+      rentEscalationSlider.value = Math.min(rentEscalationSlider.max, rentEscalation * 100);
+      recalculate();
+    });
+
+    marketReturnSlider.addEventListener('input', () => {
+      marketReturn = parseFloat(marketReturnSlider.value) / 100.0;
+      marketReturnNum.value = (marketReturn * 100).toFixed(2);
+      recalculate();
+    });
+    marketReturnNum.addEventListener('change', () => {
+      marketReturn = Math.max(-0.5, parseFloat(marketReturnNum.value) || 0) / 100.0;
+      marketReturnSlider.value = Math.min(marketReturnSlider.max, Math.max(marketReturnSlider.min, marketReturn * 100));
+      recalculate();
+    });
 
     // --- Embedded Python Model Execution via Pyodide ---
     function getEmbeddedPythonModel() {
@@ -1341,7 +1468,7 @@ import rent_vs_buy
 def _run_scenario_json(payload_json: str) -> str:
     cfg = json.loads(payload_json)
     overpayments = {int(k): float(v) for k, v in cfg["annual_overpayments"].items()}
-    inputs = rent_vs_buy.OwnershipInputs(
+    buy_inputs = rent_vs_buy.OwnershipInputs(
         purchase_price=float(cfg["purchase_price"]),
         down_payment_pct=float(cfg["down_payment_pct"]),
         closing_costs_pct=float(cfg["closing_costs_pct"]),
@@ -1357,20 +1484,27 @@ def _run_scenario_json(payload_json: str) -> str:
         pmi_rate=float(cfg["pmi_rate"]),
         annual_overpayments=overpayments,
     )
-    schedule = rent_vs_buy.generate_ownership_schedule(inputs)
-    annual = rent_vs_buy.aggregate_annual_schedule(schedule)
-
-    principal = rent_vs_buy.calculate_loan_principal(inputs.purchase_price, inputs.down_payment_pct)
-    closing_dollar = rent_vs_buy.calculate_closing_costs(inputs.purchase_price, inputs.closing_costs_pct)
-    initial_cash = rent_vs_buy.calculate_initial_cash_outlay(
-        inputs.purchase_price, inputs.down_payment_pct, inputs.closing_costs_pct
+    rent_inputs = rent_vs_buy.RentInputs(
+        monthly_rent=float(cfg["monthly_rent"]),
+        rent_escalation_rate=float(cfg["rent_escalation_rate"]),
+        investment_return_rate=float(cfg["investment_return_rate"]),
     )
-    total_months = inputs.term_years * 12
-    contractual_m = rent_vs_buy.calculate_monthly_payment(principal, inputs.annual_rate, total_months)
-    payoff_month = next((m.month for m in schedule if m.remaining_balance == 0.0), total_months)
+
+    comp = rent_vs_buy.generate_comparison_schedule(buy_inputs, rent_inputs)
+    annual = rent_vs_buy.aggregate_comparison_annual_schedule(comp)
+
+    principal = rent_vs_buy.calculate_loan_principal(buy_inputs.purchase_price, buy_inputs.down_payment_pct)
+    closing_dollar = rent_vs_buy.calculate_closing_costs(buy_inputs.purchase_price, buy_inputs.closing_costs_pct)
+    initial_cash = rent_vs_buy.calculate_initial_cash_outlay(
+        buy_inputs.purchase_price, buy_inputs.down_payment_pct, buy_inputs.closing_costs_pct
+    )
+    total_months = buy_inputs.term_years * 12
+    contractual_m = rent_vs_buy.calculate_monthly_payment(principal, buy_inputs.annual_rate, total_months)
+    payoff_month = next((m.month for m in comp if m.ownership.remaining_balance == 0.0), total_months)
+    breakeven_month = rent_vs_buy.find_breakeven_month(comp)
     baseline_total_interest = max(0.0, contractual_m * total_months - principal)
-    total_interest = schedule[-1].cumulative_interest if schedule else 0.0
-    m1 = schedule[0] if schedule else None
+    total_interest = comp[-1].ownership.cumulative_interest if comp else 0.0
+    m1 = comp[0] if comp else None
 
     return json.dumps({
         "principal": principal,
@@ -1378,28 +1512,38 @@ def _run_scenario_json(payload_json: str) -> str:
         "initial_cash": initial_cash,
         "contractual_m": contractual_m,
         "payoff_month": payoff_month,
+        "breakeven_month": breakeven_month,
         "total_interest": total_interest,
         "interest_saved": max(0.0, baseline_total_interest - total_interest),
         "month1": {
-            "outlay": m1.total_cash_outlay,
-            "principal": m1.total_principal_paid,
-            "unrecoverable": m1.unrecoverable_cost,
+            "outlay": m1.ownership.total_cash_outlay,
+            "rent": m1.rent,
+            "delta": m1.monthly_delta,
+            "principal": m1.ownership.total_principal_paid,
+            "unrecoverable": m1.ownership.unrecoverable_cost,
         } if m1 else None,
         "annual": [
             {
                 "year": a.year,
-                "outlay": a.total_cash_outlay,
-                "principal": a.total_principal_paid,
-                "scheduled_principal": a.scheduled_principal,
-                "extra": a.extra_principal,
-                "interest": a.interest_payment,
-                "pmi": a.pmi,
-                "tax": a.property_tax,
-                "ops": a.insurance + a.hoa + a.maintenance,
-                "ending_balance": a.ending_balance,
-                "ending_value": a.ending_home_value,
-                "ending_assessed": a.ending_assessed_value,
-                "ending_equity": a.ending_home_equity,
+                "outlay": a.ownership.total_cash_outlay,
+                "annual_rent": a.annual_rent,
+                "net_cash_gap": a.net_cash_gap,
+                "principal": a.ownership.total_principal_paid,
+                "scheduled_principal": a.ownership.scheduled_principal,
+                "extra": a.ownership.extra_principal,
+                "interest": a.ownership.interest_payment,
+                "pmi": a.ownership.pmi,
+                "tax": a.ownership.property_tax,
+                "ops": a.ownership.insurance + a.ownership.hoa + a.ownership.maintenance,
+                "unrecoverable": a.ownership.unrecoverable_cost,
+                "ending_balance": a.ownership.ending_balance,
+                "ending_value": a.ownership.ending_home_value,
+                "ending_assessed": a.ownership.ending_assessed_value,
+                "ending_equity": a.ownership.ending_home_equity,
+                "ending_side_portfolio": a.ending_buyer_side_portfolio,
+                "ending_buyer_nw": a.ending_buyer_net_worth,
+                "ending_renter_nw": a.ending_renter_net_worth,
+                "ending_buy_advantage": a.ending_buy_advantage,
             }
             for a in annual
         ],
@@ -1436,6 +1580,9 @@ def _run_scenario_json(payload_json: str) -> str:
         maintenance_pct: maintenancePct,
         pmi_rate: pmiRate,
         annual_overpayments: annualOverpayments,
+        monthly_rent: monthlyRent,
+        rent_escalation_rate: rentEscalation,
+        investment_return_rate: marketReturn,
       };
       return JSON.parse(pyRunScenario(JSON.stringify(payload)));
     }
@@ -1444,12 +1591,15 @@ def _run_scenario_json(payload_json: str) -> str:
     function renderInlineMath() {
       if (typeof katex === 'undefined') return;
 
-      const p = purchasePrice * (1.0 - downPct);
-      const rMonthly = annualRate / 12.0;
-
       katex.render(
         `P = V_0(1 - d), \\quad M = P \\cdot \\frac{r(1+r)^n}{(1+r)^n - 1}`,
         mathFinancingFormula,
+        { displayMode: false, throwOnError: false }
+      );
+
+      katex.render(
+        `W_{\\text{rent}, 0} = D + C_{\\text{close}}, \\quad r_m = (1 + R_m)^{1/12} - 1, \\quad \\Delta_k = \\text{Outlay}_k - \\text{Rent}_k`,
+        mathRentFormula,
         { displayMode: false, throwOnError: false }
       );
 
@@ -1460,7 +1610,7 @@ def _run_scenario_json(payload_json: str) -> str:
       );
 
       katex.render(
-        `A_y = V_0(1.02)^y, \\quad \\tau_{\\text{effective}}(y) = \\tau \\left(\\frac{1.02}{1 + g_v}\\right)^y`,
+        `A_y = V_0(1 + \\min(g_v, 0.02))^y, \\quad \\tau_{\\text{effective}}(y) = \\tau \\left(\\frac{1 + \\min(g_v, 0.02)}{1 + g_v}\\right)^y`,
         mathProp13Formula,
         { displayMode: false, throwOnError: false }
       );
@@ -1472,13 +1622,18 @@ def _run_scenario_json(payload_json: str) -> str:
       );
     }
 
+    function formatCompactAxis(val) {
+      if (Math.abs(val) >= 1000000) return (val < 0 ? '-$' : '$') + (Math.abs(val) / 1000000).toFixed(1) + 'M';
+      if (Math.abs(val) >= 1000) return (val < 0 ? '-$' : '$') + (Math.abs(val) / 1000).toFixed(0) + 'k';
+      return '$' + val;
+    }
+
     function recalculate() {
       renderInlineMath();
 
       // Update basic acquisition text immediately (even before Pyodide finishes loading)
       const principal = purchasePrice * (1.0 - downPct);
       const closingDollar = purchasePrice * closingPct;
-      const initialCash = (purchasePrice * downPct) + closingDollar;
 
       closingDollarText.textContent = formatCurrency(closingDollar);
       principalDisplayText.textContent = formatCurrency(principal);
@@ -1497,40 +1652,145 @@ def _run_scenario_json(payload_json: str) -> str:
 
       const sim = runPythonSimulation();
 
-      // Update KPI
-      kpiInitialCash.textContent = formatCurrency(sim.initial_cash);
-      kpiInitialCashSub.textContent = `Down: ${formatCurrency(purchasePrice * downPct)} + Closing: ${formatCurrency(sim.closing_dollar)}`;
-
+      // KPI 1: Month 1 Cash Flow Gap
       if (sim.month1) {
-        kpiMonth1Outlay.textContent = formatCurrency(sim.month1.outlay);
-        kpiMonth1Split.textContent = `Equity: ${formatCurrency(sim.month1.principal)} / Friction: ${formatCurrency(sim.month1.unrecoverable)}`;
+        const d1 = sim.month1.delta;
+        if (d1 >= 0) {
+          kpiCashGap.textContent = `+${formatCurrency(d1)}/mo`;
+          kpiCashGap.style.color = "var(--insurance)";
+          kpiCashGapSub.textContent = `Buy ${formatCurrency(sim.month1.outlay)} vs Rent ${formatCurrency(sim.month1.rent)} (Renter invests gap)`;
+        } else {
+          kpiCashGap.textContent = `-${formatCurrency(Math.abs(d1))}/mo`;
+          kpiCashGap.style.color = "var(--principal)";
+          kpiCashGapSub.textContent = `Buy ${formatCurrency(sim.month1.outlay)} vs Rent ${formatCurrency(sim.month1.rent)} (Buyer invests gap)`;
+        }
       }
 
+      // KPI 2: Breakeven & Mortgage Payoff
       const totalMonths = loanYears * 12;
       const payoffYrs = (sim.payoff_month / 12).toFixed(1);
-      kpiPayoffHorizon.textContent = `Year ${payoffYrs}`;
-
-      if (sim.payoff_month < totalMonths) {
-        const savedMonths = totalMonths - sim.payoff_month;
-        kpiPayoffSub.textContent = `${savedMonths} mo early! Saved ~${formatCurrency(sim.interest_saved)} interest`;
-        kpiPayoffSub.style.color = "var(--extra-principal)";
+      if (sim.breakeven_month === null) {
+        kpiBreakeven.textContent = `Never (${loanYears} yrs)`;
+        kpiBreakeven.style.color = "var(--insurance)";
+      } else if (sim.breakeven_month === 1) {
+        kpiBreakeven.textContent = "Month 1";
+        kpiBreakeven.style.color = "var(--principal)";
       } else {
-        kpiPayoffSub.textContent = `${totalMonths} standard monthly payments`;
-        kpiPayoffSub.style.color = "var(--text-muted)";
+        kpiBreakeven.textContent = `Year ${(sim.breakeven_month / 12).toFixed(1)}`;
+        kpiBreakeven.style.color = "var(--principal)";
+      }
+      if (sim.payoff_month < totalMonths) {
+        kpiBreakevenSub.textContent = `Loan payoff: Yr ${payoffYrs} (saved ~${formatCurrency(sim.interest_saved)} int.)`;
+        kpiBreakevenSub.style.color = "var(--extra-principal)";
+      } else {
+        kpiBreakevenSub.textContent = `Loan payoff: Yr ${payoffYrs} | Day-0 cash: ${formatCurrency(sim.initial_cash)}`;
+        kpiBreakevenSub.style.color = "var(--text-muted)";
       }
 
+      // KPI 3 & 4: End-of-Horizon Wealth Comparison
       const finalYr = sim.annual[sim.annual.length - 1];
-      kpiFinalEquity.textContent = formatCurrency(finalYr.ending_equity);
-      kpiFinalEquitySub.textContent = `Home Value: ${formatCurrency(finalYr.ending_value)} at Yr ${loanYears}`;
+      kpiBuyerLabel.textContent = `Yr ${loanYears} Buyer Wealth`;
+      kpiBuyerWealth.textContent = formatCurrency(finalYr.ending_buyer_nw);
+      kpiBuyerWealthSub.textContent = finalYr.ending_side_portfolio > 1
+        ? `Equity ${formatCurrency(finalYr.ending_equity)} + Side Fund ${formatCurrency(finalYr.ending_side_portfolio)}`
+        : `Home Equity: ${formatCurrency(finalYr.ending_equity)} (pre-tax/exit)`;
 
+      kpiRenterLabel.textContent = `Yr ${loanYears} Renter Portfolio`;
+      kpiRenterWealth.textContent = formatCurrency(finalYr.ending_renter_nw);
+      const adv = finalYr.ending_buy_advantage;
+      if (adv >= 0) {
+        kpiRenterWealthSub.textContent = `Buying leads by ${formatCurrency(adv)} (pre-tax/exit)`;
+        kpiRenterWealthSub.style.color = "var(--principal)";
+      } else {
+        kpiRenterWealthSub.textContent = `Renting leads by ${formatCurrency(Math.abs(adv))} (pre-tax/exit)`;
+        kpiRenterWealthSub.style.color = "var(--insurance)";
+      }
+
+      renderNetWorthChart(sim.annual);
       renderOutlayChart(sim.annual);
       renderEquityChart(sim.annual);
       renderTable(sim.annual);
     }
 
-    // --- Chart 1: Outlay Composition Stack ---
+    // --- Chart 1: Hero Buy vs. Rent Net Worth Trajectory ---
+    function renderNetWorthChart(annual) {
+      const labels = annual.map(a => `Yr ${a.year}`);
+      const buyerNW = annual.map(a => a.ending_buyer_nw);
+      const renterNW = annual.map(a => a.ending_renter_nw);
+      const homeEquityOnly = annual.map(a => a.ending_equity);
+
+      const ctx = document.getElementById('netWorthChart').getContext('2d');
+      if (netWorthChartInstance) {
+        netWorthChartInstance.data.labels = labels;
+        netWorthChartInstance.data.datasets[0].data = buyerNW;
+        netWorthChartInstance.data.datasets[1].data = renterNW;
+        netWorthChartInstance.data.datasets[2].data = homeEquityOnly;
+        netWorthChartInstance.update();
+        return;
+      }
+
+      netWorthChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Buyer Total Wealth (Equity + Side Fund)',
+              data: buyerNW,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.10)',
+              fill: true,
+              tension: 0.2,
+              borderWidth: 2.5,
+              pointRadius: 1.5
+            },
+            {
+              label: 'Renter Portfolio (Invest the Difference)',
+              data: renterNW,
+              borderColor: '#c084fc',
+              backgroundColor: 'rgba(192, 132, 252, 0.10)',
+              fill: true,
+              tension: 0.2,
+              borderWidth: 2.5,
+              pointRadius: 1.5
+            },
+            {
+              label: 'Buyer Home Equity Only',
+              data: homeEquityOnly,
+              borderColor: '#34d399',
+              borderDash: [4, 4],
+              tension: 0.2,
+              borderWidth: 1.5,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { color: '#94a3b8', font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 15 }, grid: { display: false } },
+            y: {
+              ticks: { color: '#94a3b8', callback: formatCompactAxis },
+              grid: { color: '#334155' }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Chart 2: Outlay Composition Stack vs. Annual Rent ---
     function renderOutlayChart(annual) {
       const labels = annual.map(a => `Yr ${a.year}`);
+      const rentData = annual.map(a => a.annual_rent);
       const principalData = annual.map(a => a.scheduled_principal);
       const extraData = annual.map(a => a.extra);
       const interestData = annual.map(a => a.interest);
@@ -1541,12 +1801,13 @@ def _run_scenario_json(payload_json: str) -> str:
       const ctx = document.getElementById('outlayChart').getContext('2d');
       if (outlayChartInstance) {
         outlayChartInstance.data.labels = labels;
-        outlayChartInstance.data.datasets[0].data = principalData;
-        outlayChartInstance.data.datasets[1].data = extraData;
-        outlayChartInstance.data.datasets[2].data = interestData;
-        outlayChartInstance.data.datasets[3].data = pmiData;
-        outlayChartInstance.data.datasets[4].data = taxData;
-        outlayChartInstance.data.datasets[5].data = opsData;
+        outlayChartInstance.data.datasets[0].data = rentData;
+        outlayChartInstance.data.datasets[1].data = principalData;
+        outlayChartInstance.data.datasets[2].data = extraData;
+        outlayChartInstance.data.datasets[3].data = interestData;
+        outlayChartInstance.data.datasets[4].data = pmiData;
+        outlayChartInstance.data.datasets[5].data = taxData;
+        outlayChartInstance.data.datasets[6].data = opsData;
         outlayChartInstance.update();
         return;
       }
@@ -1556,12 +1817,25 @@ def _run_scenario_json(payload_json: str) -> str:
         data: {
           labels: labels,
           datasets: [
-            { label: 'Scheduled Principal', data: principalData, backgroundColor: '#34d399', stack: 'Stack 0' },
-            { label: 'Extra Prepayment', data: extraData, backgroundColor: '#10b981', stack: 'Stack 0' },
-            { label: 'Mortgage Interest', data: interestData, backgroundColor: '#f87171', stack: 'Stack 0' },
-            { label: 'PMI Insurance', data: pmiData, backgroundColor: '#fbbf24', stack: 'Stack 0' },
-            { label: 'Prop 13 Property Tax', data: taxData, backgroundColor: '#fb923c', stack: 'Stack 0' },
-            { label: 'HOA + Ins + Maint', data: opsData, backgroundColor: '#60a5fa', stack: 'Stack 0' }
+            {
+              type: 'line',
+              label: 'Annual Rent',
+              data: rentData,
+              borderColor: '#c084fc',
+              backgroundColor: '#c084fc',
+              borderWidth: 2.5,
+              borderDash: [6, 4],
+              tension: 0.2,
+              pointRadius: 1,
+              order: 0,
+              stack: 'rent-overlay'
+            },
+            { label: 'Scheduled Principal', data: principalData, backgroundColor: '#34d399', stack: 'Stack 0', order: 1 },
+            { label: 'Extra Prepayment', data: extraData, backgroundColor: '#10b981', stack: 'Stack 0', order: 1 },
+            { label: 'Mortgage Interest', data: interestData, backgroundColor: '#f87171', stack: 'Stack 0', order: 1 },
+            { label: 'PMI Insurance', data: pmiData, backgroundColor: '#fbbf24', stack: 'Stack 0', order: 1 },
+            { label: 'Prop 13 Property Tax', data: taxData, backgroundColor: '#fb923c', stack: 'Stack 0', order: 1 },
+            { label: 'HOA + Ins + Maint', data: opsData, backgroundColor: '#60a5fa', stack: 'Stack 0', order: 1 }
           ]
         },
         options: {
@@ -1579,7 +1853,7 @@ def _run_scenario_json(payload_json: str) -> str:
             x: { stacked: true, ticks: { color: '#94a3b8', maxTicksLimit: 15 }, grid: { display: false } },
             y: {
               stacked: true,
-              ticks: { color: '#94a3b8', callback: (val) => '$' + (val / 1000).toFixed(0) + 'k' },
+              ticks: { color: '#94a3b8', callback: formatCompactAxis },
               grid: { color: '#334155' }
             }
           }
@@ -1665,7 +1939,7 @@ def _run_scenario_json(payload_json: str) -> str:
           scales: {
             x: { ticks: { color: '#94a3b8', maxTicksLimit: 15 }, grid: { display: false } },
             y: {
-              ticks: { color: '#94a3b8', callback: (val) => '$' + (val / 1000000).toFixed(1) + 'M' },
+              ticks: { color: '#94a3b8', callback: formatCompactAxis },
               grid: { color: '#334155' }
             }
           }
@@ -1675,20 +1949,23 @@ def _run_scenario_json(payload_json: str) -> str:
 
     // --- Table Rendering ---
     function renderTable(annual) {
-      scheduleTableBody.innerHTML = annual.map(row => `
+      scheduleTableBody.innerHTML = annual.map(row => {
+        const advColor = row.ending_buy_advantage >= 0 ? 'var(--principal)' : 'var(--insurance)';
+        const advPrefix = row.ending_buy_advantage >= 0 ? '+' : '';
+        return `
         <tr>
           <td style="text-align: left; font-weight: 600; color: #94a3b8;">Year ${row.year}</td>
           <td style="font-weight: 600;">${formatCurrency(row.outlay)}</td>
+          <td style="color: var(--insurance);">${formatCurrency(row.annual_rent)}</td>
+          <td style="color: ${row.net_cash_gap >= 0 ? 'var(--text-muted)' : 'var(--principal)'};">${row.net_cash_gap >= 0 ? '+' : ''}${formatCurrency(row.net_cash_gap)}</td>
           <td style="color: var(--principal);">${formatCurrency(row.principal)}</td>
-          <td style="color: var(--interest);">${formatCurrency(row.interest)}</td>
-          <td style="color: var(--extra-principal);">${row.extra > 0 ? formatCurrency(row.extra) : '-'}</td>
-          <td style="color: var(--tax);">${formatCurrency(row.tax)}</td>
-          <td style="color: var(--hoa);">${formatCurrency(row.ops)}</td>
+          <td style="color: var(--interest);">${formatCurrency(row.unrecoverable)}</td>
           <td style="color: var(--balance);">${formatCurrency(row.ending_balance)}</td>
-          <td style="color: var(--accent);">${formatCurrency(row.ending_value)}</td>
-          <td style="font-weight: 700; color: var(--equity);">${formatCurrency(row.ending_equity)}</td>
-        </tr>
-      `).join('');
+          <td style="font-weight: 600; color: var(--accent);">${formatCurrency(row.ending_buyer_nw)}</td>
+          <td style="font-weight: 600; color: var(--insurance);">${formatCurrency(row.ending_renter_nw)}</td>
+          <td style="font-weight: 700; color: ${advColor};">${advPrefix}${formatCurrency(row.ending_buy_advantage)}</td>
+        </tr>`;
+      }).join('');
     }
 
     // --- Documentation Tab Reader ---

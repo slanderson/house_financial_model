@@ -134,9 +134,9 @@ For townhome/condo communities, base monthly dues $\text{HOA}_0$ escalate at ann
 $$\text{HOA}_y = \text{HOA}_0 (1 + g_{\text{hoa}})^y$$
 
 ### 5.3 Maintenance & CapEx Reserve ($\text{Maint}_k$)
-Capital expenditure and maintenance requirements are modeled as a percentage $m$ of current home market value per year:
+Capital expenditure and maintenance requirements are modeled as an annual percentage $m$ of current monthly home market value $V_k$:
 
-$$\text{Maint}_y = m \cdot V_y, \quad \text{Maint}_k = \frac{m \cdot V_y}{12}$$
+$$\text{Maint}_k = \frac{m \cdot V_k}{12}$$
 
 *(Note: For townhomes where the HOA covers exterior envelope, roof, and grounds, $m \approx 0.5\% - 0.75\%$; for standalone single-family homes, $m \approx 1.0\% - 1.5\%$.)*
 
