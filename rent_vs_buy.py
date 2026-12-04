@@ -107,16 +107,29 @@ class TaxInputs:
     extend_obbba_salt: bool = False              # If False, $40.4k SALT cap reverts to $10k in 2030 (Yr 5+)
 
 
+@dataclass
+class ExitInputs:
+    """Exit transaction friction and liquidation tax assumptions at holding horizon k."""
+    enabled: bool = True                         # Toggle selling costs & exit capital gains taxes
+    selling_cost_pct: float = 0.06               # c_sell: Realtor fees, transfer taxes, staging (% of V_k)
+    tax_brokerage_liquidation: bool = True       # Tax unrealized brokerage gains on liquidation at exit
+
+
 @dataclass(frozen=True)
 class AnnualTaxSummary:
     """Annual Federal + California tax breakdown comparing Buyer vs. Renter."""
     year: int
+    cpi_scale: float
     gross_income: float
     salt_cap: float
     ca_tax_rent: float
     ca_tax_buy: float
     fed_tax_rent: float
     fed_tax_buy: float
+    ca_taxable_rent: float
+    ca_taxable_buy: float
+    fed_taxable_rent: float
+    fed_taxable_buy: float
     total_tax_shield: float      # Total annual income tax saved by Buyer vs. Renter
     dividend_tax_rate: float     # Combined Fed LTCG + NIIT + CA marginal rate on dividends
     buyer_itemized_fed: float
@@ -128,7 +141,7 @@ class AnnualTaxSummary:
 class MonthlyComparisonState:
     """Monthly state comparing Buying vs. Renting + Investing the Difference."""
     month: int                   # k: Discrete month index (1 to n)
-    year: int                    # y: Calendar year index (1 to term_years)
+    year: int                    # y: Calendar year index (1 to horizon_years)
     ownership: MonthlyOwnershipState # Underlying buy-side state for month k
     annual_tax: AnnualTaxSummary # Governing annual tax breakdown for calendar year y
     rent: float                  # Rent_k: Monthly rent paid on the renting path
@@ -145,7 +158,15 @@ class MonthlyComparisonState:
     buyer_side_cost_basis: float # Cost basis in W_buy_k
     buyer_net_worth: float       # NW_buy_k: Home equity + W_buy_k (pre-exit)
     renter_net_worth: float      # NW_rent_k: W_rent_k (pre-exit)
-    buy_advantage: float         # NW_buy_k - NW_rent_k
+    buy_advantage: float         # NW_buy_k - NW_rent_k (pre-exit)
+    selling_cost: float          # SellCost_k: Transaction cost if home sold in month k
+    home_taxable_gain: float     # Home capital gain above Section 121 exclusion ($250k/$500k if k >= 24)
+    home_exit_tax: float         # Fed + CA capital gains tax on home sale in month k
+    buyer_side_exit_tax: float   # Liquidation tax on Buyer side portfolio if liquidated in month k
+    renter_exit_tax: float       # Liquidation tax on Renter portfolio if liquidated in month k
+    buyer_exit_net_worth: float  # True after-tax liquidation cash for Buyer at month k
+    renter_exit_net_worth: float # True after-tax liquidation cash for Renter at month k
+    buy_exit_advantage: float    # buyer_exit_net_worth - renter_exit_net_worth
     cumulative_rent: float       # Sum of Rent_j for j in 1..k
 
 
@@ -166,6 +187,13 @@ class AnnualComparisonSummary:
     ending_buyer_net_worth: float
     ending_renter_net_worth: float
     ending_buy_advantage: float
+    ending_selling_cost: float
+    ending_home_exit_tax: float
+    ending_buyer_side_exit_tax: float
+    ending_renter_exit_tax: float
+    ending_buyer_exit_net_worth: float
+    ending_renter_exit_net_worth: float
+    ending_buy_exit_advantage: float
 
 
 # --- Pure Mathematical Functions ---
@@ -389,8 +417,9 @@ def compute_annual_tax_summary(
 
     if not tax_inputs.enabled:
         return AnnualTaxSummary(
-            year=year_num, gross_income=gross_income, salt_cap=0.0,
+            year=year_num, cpi_scale=cpi_scale, gross_income=gross_income, salt_cap=0.0,
             ca_tax_rent=0.0, ca_tax_buy=0.0, fed_tax_rent=0.0, fed_tax_buy=0.0,
+            ca_taxable_rent=0.0, ca_taxable_buy=0.0, fed_taxable_rent=0.0, fed_taxable_buy=0.0,
             total_tax_shield=0.0, dividend_tax_rate=0.0,
             buyer_itemized_fed=0.0, renter_itemized_fed=0.0, buyer_itemized_ca=0.0,
         )
@@ -444,18 +473,53 @@ def compute_annual_tax_summary(
 
     return AnnualTaxSummary(
         year=year_num,
+        cpi_scale=cpi_scale,
         gross_income=gross_income,
         salt_cap=salt_cap,
         ca_tax_rent=ca_tax_rent,
         ca_tax_buy=ca_tax_buy,
         fed_tax_rent=fed_tax_rent,
         fed_tax_buy=fed_tax_buy,
+        ca_taxable_rent=ca_taxable_rent,
+        ca_taxable_buy=ca_taxable_buy,
+        fed_taxable_rent=fed_taxable_rent,
+        fed_taxable_buy=fed_taxable_buy,
         total_tax_shield=total_shield,
         dividend_tax_rate=div_tax_rate,
         buyer_itemized_fed=fed_buy_itemized,
         renter_itemized_fed=salt_rent,
         buyer_itemized_ca=ca_buy_itemized,
     )
+
+
+_SECTION_121_EXCLUSION = {"single": 250_000.0, "mfj": 500_000.0}
+
+
+def compute_exit_capital_gains_tax(
+    taxable_gain: float,
+    gross_income: float,
+    ord_fed_taxable: float,
+    ord_ca_taxable: float,
+    filing_status: str,
+    cpi_scale: float,
+    is_long_term: bool,
+) -> float:
+    """Stacks exit capital gains onto regular Year-y taxable income for Fed LTCG/Ord + NIIT + CA tax."""
+    if taxable_gain <= 0.0:
+        return 0.0
+    status = "single" if filing_status.lower() == "single" else "mfj"
+    fed_brackets = _FED_LTCG_BRACKETS_2026[status] if is_long_term else _FED_ORD_BRACKETS_2026[status]
+    fed_tax = (
+        _progressive_tax(ord_fed_taxable + taxable_gain, fed_brackets, cpi_scale)
+        - _progressive_tax(ord_fed_taxable, fed_brackets, cpi_scale)
+    )
+    niit_eligible = min(taxable_gain, max(0.0, (gross_income + taxable_gain) - _NIIT_THRESHOLD[status]))
+    niit_tax = 0.038 * niit_eligible
+    ca_tax = (
+        compute_california_income_tax(ord_ca_taxable + taxable_gain, status, cpi_scale)
+        - compute_california_income_tax(ord_ca_taxable, status, cpi_scale)
+    )
+    return fed_tax + niit_tax + ca_tax
 
 
 # --- Discrete Schedule Simulation Engines ---
@@ -655,10 +719,13 @@ def generate_comparison_schedule(
     buy_inputs: OwnershipInputs,
     rent_inputs: RentInputs,
     tax_inputs: Optional[TaxInputs] = None,
+    exit_inputs: Optional[ExitInputs] = None,
 ) -> List[MonthlyComparisonState]:
-    """Generates month-by-month Buy vs. Rent comparison with ongoing taxes and dividend drag."""
+    """Generates month-by-month Buy vs. Rent comparison with ongoing taxes and terminal exit valuation."""
     ownership_schedule = generate_ownership_schedule(buy_inputs)
     eff_tax = tax_inputs if tax_inputs is not None else TaxInputs(enabled=False)
+    eff_exit = exit_inputs if exit_inputs is not None else ExitInputs(enabled=False)
+    status = "single" if eff_tax.filing_status.lower() == "single" else "mfj"
     r_m = effective_monthly_return(rent_inputs.investment_return_rate)
     q_m = (eff_tax.dividend_yield / 12.0) if eff_tax.enabled else 0.0
 
@@ -720,6 +787,59 @@ def generate_comparison_schedule(
         nw_buy = own_state.home_equity + w_buy
         nw_rent = w_rent
 
+        # Terminal exit liquidation if both paths sell/liquidate at month k
+        selling_cost_k = eff_exit.selling_cost_pct * own_state.home_market_value if eff_exit.enabled else 0.0
+        if eff_exit.enabled and eff_tax.enabled:
+            realized_home_gain = max(
+                0.0, (own_state.home_market_value - selling_cost_k) - buy_inputs.purchase_price
+            )
+            sec121_excl = _SECTION_121_EXCLUSION[status] if own_state.month >= 24 else 0.0
+            home_taxable_gain_k = max(0.0, realized_home_gain - sec121_excl)
+            is_lt = own_state.month > 12
+
+            home_exit_tax_k = compute_exit_capital_gains_tax(
+                home_taxable_gain_k,
+                tax_yr.gross_income,
+                tax_yr.fed_taxable_buy,
+                tax_yr.ca_taxable_buy,
+                status,
+                tax_yr.cpi_scale,
+                is_lt,
+            )
+            if eff_exit.tax_brokerage_liquidation:
+                side_gain_k = max(0.0, w_buy - buyer_basis)
+                total_buy_exit_tax = compute_exit_capital_gains_tax(
+                    home_taxable_gain_k + side_gain_k,
+                    tax_yr.gross_income,
+                    tax_yr.fed_taxable_buy,
+                    tax_yr.ca_taxable_buy,
+                    status,
+                    tax_yr.cpi_scale,
+                    is_lt,
+                )
+                buyer_side_exit_tax_k = total_buy_exit_tax - home_exit_tax_k
+                renter_gain_k = max(0.0, w_rent - renter_basis)
+                renter_exit_tax_k = compute_exit_capital_gains_tax(
+                    renter_gain_k,
+                    tax_yr.gross_income,
+                    tax_yr.fed_taxable_rent,
+                    tax_yr.ca_taxable_rent,
+                    status,
+                    tax_yr.cpi_scale,
+                    is_lt,
+                )
+            else:
+                buyer_side_exit_tax_k = 0.0
+                renter_exit_tax_k = 0.0
+        else:
+            home_taxable_gain_k = 0.0
+            home_exit_tax_k = 0.0
+            buyer_side_exit_tax_k = 0.0
+            renter_exit_tax_k = 0.0
+
+        nw_buy_exit = nw_buy - selling_cost_k - home_exit_tax_k - buyer_side_exit_tax_k
+        nw_rent_exit = nw_rent - renter_exit_tax_k
+
         comparison.append(
             MonthlyComparisonState(
                 month=own_state.month,
@@ -741,6 +861,14 @@ def generate_comparison_schedule(
                 buyer_net_worth=nw_buy,
                 renter_net_worth=nw_rent,
                 buy_advantage=nw_buy - nw_rent,
+                selling_cost=selling_cost_k,
+                home_taxable_gain=home_taxable_gain_k,
+                home_exit_tax=home_exit_tax_k,
+                buyer_side_exit_tax=buyer_side_exit_tax_k,
+                renter_exit_tax=renter_exit_tax_k,
+                buyer_exit_net_worth=nw_buy_exit,
+                renter_exit_net_worth=nw_rent_exit,
+                buy_exit_advantage=nw_buy_exit - nw_rent_exit,
                 cumulative_rent=cum_rent,
             )
         )
@@ -777,29 +905,42 @@ def aggregate_comparison_annual_schedule(
                 ending_buyer_net_worth=last_month.buyer_net_worth,
                 ending_renter_net_worth=last_month.renter_net_worth,
                 ending_buy_advantage=last_month.buy_advantage,
+                ending_selling_cost=last_month.selling_cost,
+                ending_home_exit_tax=last_month.home_exit_tax,
+                ending_buyer_side_exit_tax=last_month.buyer_side_exit_tax,
+                ending_renter_exit_tax=last_month.renter_exit_tax,
+                ending_buyer_exit_net_worth=last_month.buyer_exit_net_worth,
+                ending_renter_exit_net_worth=last_month.renter_exit_net_worth,
+                ending_buy_exit_advantage=last_month.buy_exit_advantage,
             )
         )
     return annual
 
 
-def find_breakeven_month(schedule: List[MonthlyComparisonState]) -> Optional[int]:
+def find_breakeven_month(
+    schedule: List[MonthlyComparisonState], use_exit: bool = True
+) -> Optional[int]:
     """Returns the sustained breakeven month from which Buyer Net Worth leads through horizon end."""
-    if not schedule or schedule[-1].buy_advantage < 0.0:
+    if not schedule:
+        return None
+    val = lambda m: m.buy_exit_advantage if use_exit else m.buy_advantage
+    if val(schedule[-1]) < 0.0:
         return None
     for idx in range(len(schedule) - 1, -1, -1):
-        if schedule[idx].buy_advantage < 0.0:
+        if val(schedule[idx]) < 0.0:
             return schedule[idx + 1].month
     return schedule[0].month
 
 
 if __name__ == "__main__":
-    # Self-test demonstrating Rent vs. Buy comparison with 2026 Federal + CA tax rules
+    # Self-test demonstrating Rent vs. Buy comparison with 2026 taxes & exit liquidation
     sample_buy = OwnershipInputs(
         purchase_price=1_500_000.0,
         down_payment_pct=0.20,
         closing_costs_pct=0.02,
         annual_rate=0.0675,
         term_years=30,
+        horizon_years=50,
         home_appreciation_rate=0.045,
         property_tax_rate=0.012,
         annual_insurance=1_800.0,
@@ -819,17 +960,20 @@ if __name__ == "__main__":
         tax_inflation_rate=0.025,
         dividend_yield=0.015,
     )
+    sample_exit = ExitInputs(
+        enabled=True,
+        selling_cost_pct=0.06,
+        tax_brokerage_liquidation=True,
+    )
 
-    comp = generate_comparison_schedule(sample_buy, sample_rent, sample_tax)
-    payoff_month = next((m.month for m in comp if m.ownership.remaining_balance == 0.0), len(comp))
-    breakeven_month = find_breakeven_month(comp)
+    comp = generate_comparison_schedule(sample_buy, sample_rent, sample_tax, sample_exit)
+    payoff_month = next((m.month for m in comp if m.ownership.remaining_balance == 0.0), None)
+    breakeven_month = find_breakeven_month(comp, use_exit=True)
 
     print(f"Purchase Price: ${sample_buy.purchase_price:,.2f}")
-    print(f"Year 1 Income Tax Shield ($500k MFJ): ${comp[0].annual_tax.total_tax_shield:,.2f} (Fed: ${comp[0].annual_tax.fed_tax_rent - comp[0].annual_tax.fed_tax_buy:,.2f}, CA: ${comp[0].annual_tax.ca_tax_rent - comp[0].annual_tax.ca_tax_buy:,.2f})")
-    print(f"Year 1 Dividend Tax Rate: {comp[0].annual_tax.dividend_tax_rate * 100:.2f}%")
-    print(f"Month 1 After-Tax Buy Outlay: ${comp[0].after_tax_buy_outlay:,.2f} vs Rent: ${comp[0].rent:,.2f} (Delta: ${comp[0].monthly_delta:,.2f})")
-    print(f"Effective Payoff Horizon: Month {payoff_month} (Year {payoff_month/12:.1f})")
-    print(f"Net Worth Breakeven: {'Never' if breakeven_month is None else f'Month {breakeven_month} (Year {breakeven_month/12:.1f})'}")
-    print(f"Year {sample_buy.horizon_years} Buyer Net Worth (after ongoing taxes, pre-exit): ${comp[-1].buyer_net_worth:,.2f} (Home Equity: ${comp[-1].ownership.home_equity:,.2f} + Side Fund: ${comp[-1].buyer_side_portfolio:,.2f})")
-    print(f"Year {sample_buy.horizon_years} Renter Net Worth (after dividend drag, pre-exit): ${comp[-1].renter_net_worth:,.2f}")
-    print(f"Year {sample_buy.horizon_years} Buy Advantage: ${comp[-1].buy_advantage:,.2f}")
+    print(f"Year 1 Income Tax Shield ($500k MFJ): ${comp[0].annual_tax.total_tax_shield:,.2f}")
+    print(f"Effective Payoff Horizon: {'Active' if payoff_month is None else f'Month {payoff_month} (Year {payoff_month/12:.1f})'}")
+    print(f"Exit Net Worth Breakeven: {'Never' if breakeven_month is None else f'Month {breakeven_month} (Year {breakeven_month/12:.1f})'}")
+    print(f"Year {sample_buy.horizon_years} Buyer Exit NW: ${comp[-1].buyer_exit_net_worth:,.2f} (Sell Cost: ${comp[-1].selling_cost:,.2f}, Home Tax: ${comp[-1].home_exit_tax:,.2f}, Side Tax: ${comp[-1].buyer_side_exit_tax:,.2f})")
+    print(f"Year {sample_buy.horizon_years} Renter Exit NW: ${comp[-1].renter_exit_net_worth:,.2f} (Cap Gains Tax: ${comp[-1].renter_exit_tax:,.2f})")
+    print(f"Year {sample_buy.horizon_years} Buy Exit Advantage: ${comp[-1].buy_exit_advantage:,.2f}")
