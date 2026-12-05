@@ -55,6 +55,7 @@
     }
 
     .container {
+      width: 100%;
       max-width: 1360px;
       margin: 0 auto;
     }
@@ -163,13 +164,17 @@
     /* Model Grid Layout */
     .grid-layout {
       display: grid;
-      grid-template-columns: 430px 1fr;
+      grid-template-columns: 430px minmax(0, 1fr);
       gap: 24px;
+    }
+
+    .grid-layout > * {
+      min-width: 0;
     }
 
     @media (max-width: 1040px) {
       .grid-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -179,6 +184,7 @@
       border-radius: 12px;
       padding: 20px;
       margin-bottom: 24px;
+      min-width: 0;
     }
 
     .card h2 {
@@ -279,7 +285,7 @@
 
     .two-col-inputs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -336,7 +342,7 @@
     /* KPI Cards */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -346,6 +352,7 @@
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 16px;
+      min-width: 0;
     }
 
     .kpi-label {
@@ -357,7 +364,7 @@
     }
 
     .kpi-value {
-      font-size: 1.45rem;
+      font-size: clamp(1.2rem, 1.5vw, 1.45rem);
       font-weight: 700;
       color: var(--text-main);
       font-variant-numeric: tabular-nums;
@@ -421,7 +428,8 @@
     /* Table styling */
     .table-container {
       max-height: 320px;
-      overflow-y: auto;
+      max-width: 100%;
+      overflow: auto;
       border: 1px solid var(--card-border);
       border-radius: 8px;
     }
@@ -473,14 +481,18 @@
     /* Documentation Tab Layout */
     .docs-layout {
       display: grid;
-      grid-template-columns: 300px 1fr;
+      grid-template-columns: 300px minmax(0, 1fr);
       gap: 24px;
       align-items: start;
     }
 
+    .docs-layout > * {
+      min-width: 0;
+    }
+
     @media (max-width: 900px) {
       .docs-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -517,6 +529,7 @@
       border-radius: 12px;
       padding: 32px;
       min-height: 600px;
+      min-width: 0;
     }
 
     .doc-header-meta {
