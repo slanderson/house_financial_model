@@ -13,5 +13,5 @@ The app is bundled into a single self-contained `index.html` (embedding `rent_vs
   ```bash
   ./deploy.sh
   ```
-  This runs `python3 build.py` and installs `index.html` into `/var/www/housingmodel/index.html`, which Caddy serves over HTTPS for `housingmodel.spenseranderson.com` (configured in `/etc/caddy/Caddyfile`).
+  This runs `python3 build.py` and installs `index.html` into `/var/www/housingmodel/index.html`, which Caddy serves over HTTPS for `housingmodel.spenseranderson.com` (configured in `/etc/caddy/sites/housingmodel.caddy`, imported by `/etc/caddy/Caddyfile`).
 
