@@ -21,20 +21,24 @@ class AmortizationMonth:
 
 @dataclass
 class OwnershipInputs:
-    """All input parameters for the expanded homeownership financial model."""
-    purchase_price: float = 1_500_000.0          # V_0: Initial property purchase price
+    """All input parameters for the expanded homeownership financial model.
+
+    Defaults are calibrated for a 3-bedroom townhome in Sunnyvale / Mountain View /
+    Cupertino (Santa Clara County, CA) as of late 2026.
+    """
+    purchase_price: float = 1_600_000.0          # V_0: Initial property purchase price (3BR Silicon Valley townhome)
     down_payment_pct: float = 0.20               # d: Down payment fraction (e.g. 0.20 = 20%)
-    closing_costs_pct: float = 0.02              # c_close: Upfront buyer closing costs as fraction of V_0
-    annual_rate: float = 0.0675                  # r_a: Nominal annual mortgage note rate
+    closing_costs_pct: float = 0.01              # c_close: Sunk upfront buyer closing friction (excl. prepaids)
+    annual_rate: float = 0.0725                  # r_a: Nominal annual 30-yr fixed mortgage note rate
     term_years: int = 30                         # Total contractual loan term in years
     horizon_years: int = 50                      # Total analysis horizon in years (can exceed term_years)
-    home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate
-    property_tax_rate: float = 0.012             # tau: California ad valorem tax rate (county + local bonds)
-    annual_insurance: float = 1_800.0            # Ins_0: Base Year-1 homeowners insurance premium
-    insurance_inflation_rate: float = 0.03       # g_ins: Annual inflation on insurance premiums
-    monthly_hoa: float = 450.0                   # HOA_0: Base Year-1 monthly HOA dues
-    hoa_inflation_rate: float = 0.035            # g_hoa: Annual escalation rate on HOA dues
-    maintenance_pct: float = 0.0075              # m: Annual maintenance & CapEx reserve as fraction of home value
+    home_appreciation_rate: float = 0.045        # g_v: Annual compound home price appreciation rate (attached/townhome)
+    property_tax_rate: float = 0.012             # tau: Santa Clara County ad valorem tax + local bonds/assessments
+    annual_insurance: float = 1_200.0            # Ins_0: Base Year-1 HO-6 walls-in townhome insurance premium
+    insurance_inflation_rate: float = 0.045      # g_ins: Annual inflation on CA insurance premiums
+    monthly_hoa: float = 550.0                   # HOA_0: Base Year-1 monthly townhome HOA dues
+    hoa_inflation_rate: float = 0.045            # g_hoa: Annual escalation rate on Bay Area HOA dues
+    maintenance_pct: float = 0.005               # m: Interior CapEx & special-assessment reserve (% of home value)
     pmi_rate: float = 0.0055                     # r_pmi: Annual PMI rate as fraction of initial loan (if d < 0.20)
     pmi_dropoff_ltv: float = 0.80                # LTV threshold where PMI terminates (default 80% per HPA)
     annual_overpayments: Dict[int, float] = field(default_factory=dict)  # Year y -> extra principal payment $X_y
@@ -91,8 +95,8 @@ class AnnualOwnershipSummary:
 @dataclass
 class RentInputs:
     """Input parameters for the competing rent and investment opportunity cost path."""
-    monthly_rent: float = 4_500.0                # Rent_0: Base Year-1 monthly rent
-    rent_escalation_rate: float = 0.035          # g_rent: Annual lease renewal escalation rate
+    monthly_rent: float = 6_000.0                # Rent_0: Base Year-1 monthly rent (3BR Sunnyvale/MV/Cupertino TH)
+    rent_escalation_rate: float = 0.06           # g_rent: Silicon Valley annual rent escalation rate
     investment_return_rate: float = 0.075        # R_m: Effective annual portfolio return (CAGR)
 
 
@@ -935,22 +939,24 @@ def find_breakeven_month(
 if __name__ == "__main__":
     # Self-test demonstrating Rent vs. Buy comparison with 2026 taxes & exit liquidation
     sample_buy = OwnershipInputs(
-        purchase_price=1_500_000.0,
+        purchase_price=1_600_000.0,
         down_payment_pct=0.20,
-        closing_costs_pct=0.02,
-        annual_rate=0.0675,
+        closing_costs_pct=0.01,
+        annual_rate=0.0725,
         term_years=30,
         horizon_years=50,
         home_appreciation_rate=0.045,
         property_tax_rate=0.012,
-        annual_insurance=1_800.0,
-        monthly_hoa=450.0,
-        maintenance_pct=0.0075,
+        annual_insurance=1_200.0,
+        insurance_inflation_rate=0.045,
+        monthly_hoa=550.0,
+        hoa_inflation_rate=0.045,
+        maintenance_pct=0.005,
         annual_overpayments={1: 24_000.0, 2: 24_000.0, 3: 24_000.0},
     )
     sample_rent = RentInputs(
-        monthly_rent=4_500.0,
-        rent_escalation_rate=0.035,
+        monthly_rent=6_000.0,
+        rent_escalation_rate=0.06,
         investment_return_rate=0.075,
     )
     sample_tax = TaxInputs(

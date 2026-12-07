@@ -22,9 +22,11 @@ The initial Loan-to-Value (LTV) ratio is:
 $$\text{LTV}_0 = \frac{P}{V_0} = 1 - d$$
 
 ### 1.2 Upfront Purchase Closing Costs ($C_{\text{close}}$)
-Closing costs (lender underwriting, title insurance, escrow fees, appraisal, recording fees, transfer taxes) are modeled as a percentage $c_{\text{close}}$ of purchase price:
+Sunk upfront transaction costs (lender underwriting/origination, lender's title insurance, buyer's share of escrow fees, appraisal, inspections, recording fees, and any buyer-paid transfer taxes—excluding prepaid property tax and insurance escrows, which are already counted in Month-1 ongoing outlays) are modeled as a percentage $c_{\text{close}}$ of purchase price:
 
 $$C_{\text{close}} = c_{\text{close}} \cdot V_0$$
+
+*(In Santa Clara County, sellers customarily pay owner's title insurance and county transfer taxes, and Sunnyvale/Cupertino have no municipal transfer tax, so true sunk buyer closing costs on a $1.5M–$2.0M home typically run $\approx 0.75\% - 1.25\%$.)*
 
 The total liquid capital required to close the transaction on Day 0 is:
 
@@ -138,7 +140,7 @@ Capital expenditure and maintenance requirements are modeled as an annual percen
 
 $$\text{Maint}_k = \frac{m \cdot V_k}{12}$$
 
-*(Note: For townhomes where the HOA covers exterior envelope, roof, and grounds, $m \approx 0.5\% - 0.75\%$; for standalone single-family homes, $m \approx 1.0\% - 1.5\%$.)*
+*(Note: For high-land-value Silicon Valley townhomes where the HOA covers the exterior envelope, roof, and grounds, interior CapEx plus an amortized special-assessment buffer is typically $m \approx 0.45\% - 0.60\%$; for standalone single-family homes, $m \approx 0.75\% - 1.25\%$ depending on the land-to-structure value ratio.)*
 
 ---
 
